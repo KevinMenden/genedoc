@@ -1,0 +1,24 @@
+# Local development stack: backend (FastAPI + Pydantic AI agent) and frontend (Vite + React + CopilotKit).
+# Data (SQLite, uploads, HPO reference files, API cache) lives in ./data on the host.
+services:
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      GENEDOC_DATA_DIR: /data
+    volumes:
+      - ./data:/data
+      - ./backend/genedoc:/app/genedoc   # live reload
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8000
+    volumes:
+      - ./frontend/src:/app/src          # hot module reload
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend

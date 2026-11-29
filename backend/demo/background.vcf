@@ -1,0 +1,11 @@
+##fileformat=VCFv4.2
+##source=genedoc-demo (synthetic: a few well-known GRCh38 variants, not a real individual)
+##reference=GRCh38
+##FILTER=<ID=PASS,Description="All filters passed">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	PROBAND
+chr1	11796321	rs1801133	G	A	60	PASS	.	GT	0/1
+chr6	26090951	rs1799945	C	G	60	PASS	.	GT	0/1
+chr6	26092913	rs1800562	G	A	60	PASS	.	GT	0/1
+chr19	44908684	rs429358	T	C	60	PASS	.	GT	0/1
+chr19	44908822	rs7412	C	T	60	PASS	.	GT	0/1

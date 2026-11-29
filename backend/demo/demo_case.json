@@ -1,0 +1,15 @@
+{
+  "title": "Demo: 4-jähriger Junge mit rezidivierenden Atemwegsinfekten (synthetisch)",
+  "sex": "MALE",
+  "age": "P4Y",
+  "family_history": "Eltern nicht konsanguin, gesund. Eine ältere Schwester (7 J.) gesund. Keine ähnlichen Erkrankungen in der Familie bekannt.",
+  "clinical_text": "SYNTHETISCHER DEMO-FALL – keine echten Patientendaten.\n\nSehr geehrte Kolleginnen und Kollegen,\n\nwir bitten um humangenetische Abklärung bei unserem 4-jährigen Patienten. Seit dem Säuglingsalter bestehen rezidivierende Bronchitiden und zwei stationär behandelte Pneumonien. Im Sputum wurde wiederholt Pseudomonas aeruginosa nachgewiesen. Es besteht eine Gedeihstörung (Gewicht < 3. Perzentile) trotz guter Nahrungsaufnahme, die Stühle sind voluminös und fettglänzend (Steatorrhoe), die fäkale Elastase ist erniedrigt. Postnatal Mekoniumileus, operativ versorgt. Chronische Rhinosinusitis mit Nasenpolypen. Der Schweißtest ergab zweimalig erhöhte Chloridwerte. Die psychomotorische Entwicklung ist altersgerecht, keine Krampfanfälle. Keine Herzfehler bekannt.\n\nMit freundlichen kollegialen Grüßen",
+  "ground_truth": {
+    "diseases": [{"id": "OMIM:219700", "label": "Cystic fibrosis"}],
+    "variants": [
+      {"gene": "CFTR", "hgvs": ["NM_000492.4:c.1521_1523del (p.Phe508del)"], "variant_id": "7-117559590-ATCT-A"},
+      {"gene": "CFTR", "hgvs": ["NM_000492.4:c.1624G>T (p.Gly542Ter)"], "variant_id": "7-117587778-G-T"}
+    ],
+    "note": "Synthetic demo. Coordinates follow GRCh38 and should be confirmed by the first VEP annotation run."
+  }
+}

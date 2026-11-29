@@ -1,0 +1,191 @@
+# GeneDoc: architecture and MVP plan
+
+GeneDoc is an agent that helps a German specialist in human genetics (Facharzt für Humangenetik) work up a
+rare-disease case and draft the genetic report. This document fixes the architecture, defines a tightly
+scoped first MVP, and says how to build it from the scaffold in this repository.
+
+Status: research prototype for private testing on public and synthetic data only. No real patient data.
+Regulation (IVDR, EU AI Act, GDPR) is deferred until that changes; see the background research report.
+
+## 1. Principles
+
+These come straight from the literature review and drive every design choice below.
+
+1. **The doctor decides.** The agent gathers evidence, ranks and drafts. The doctor confirms phenotypes,
+   accepts or rejects candidates and edits the report. Every decision is logged.
+2. **Facts come from tools, not from the model.** Frequencies, ClinVar entries, gene-disease links and
+   citations are fetched by tools. The report and candidate list can only cite PMIDs that a tool actually
+   retrieved in this case (enforced server-side).
+3. **The ACMG class is computed, never generated.** The model proposes evidence codes with a rationale and
+   sources. A deterministic points calculator (Tavtigian 2020, ClinGen SVI rules) produces the class.
+4. **Show evidence and uncertainty, not a verdict.** The UI shows tool calls, sources and scores next to
+   every claim.
+5. **German in, German out.** Referral letters and reports are German; HPO search works with German labels.
+6. **Swappable model, pinned data.** The model is one setting. Every API response is cached on disk so runs
+   are reproducible; later clinical use will need an EU-hosted or local model.
+
+## 2. Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Frontend: React + Vite + CopilotKit"]
+    UI[Case workspace<br/>clinical text · phenotype · candidates · variants · report]
+    Chat[CopilotChat<br/>streamed reasoning, tool-call cards]
+    HITL[Human-in-the-loop<br/>confirm_hpo_terms]
+  end
+
+  subgraph Backend["Backend: FastAPI (Python)"]
+    AGUI["/api/agent/{case}<br/>AG-UI endpoint"]
+    REST["/api/cases/…<br/>REST for doctor edits"]
+    Agent[Pydantic AI agent<br/>Claude Opus 5.5]
+    Tools[Genetics toolset<br/>15 tools]
+    ACMG[ACMG points calculator]
+    HPO[Local HPO index<br/>EN + DE labels]
+    DB[(SQLite<br/>cases · HPO · variants · candidates · reports · runs · audit)]
+    Cache[(HTTP cache)]
+  end
+
+  subgraph Public["Public APIs"]
+    VEP[Ensembl VEP REST]
+    GN[gnomAD v4 GraphQL]
+    NCBI[ClinVar + PubMed E-utilities]
+  end
+
+  Chat & HITL <-- "AG-UI events (SSE)" --> AGUI
+  UI -- "shared state (STATE_SNAPSHOT)" --- AGUI
+  UI -- edits --> REST
+  AGUI --> Agent --> Tools
+  Tools --> ACMG & HPO & DB
+  Tools --> Cache --> VEP & GN & NCBI
+  REST --> DB
+```
+
+### Backend (`backend/genedoc`)
+
+| Module | Role |
+|---|---|
+| `main.py` | FastAPI app. REST endpoints for cases, HPO, variants, candidates, report, export. `POST /api/agent/{case_id}` is the AG-UI endpoint, served by Pydantic AI's `AGUIAdapter`. |
+| `agent/agent.py` | The Pydantic AI `Agent`: instructions, toolset, model settings (adaptive thinking with summarised reasoning streamed to the UI, effort, prompt caching), usage limits. `GENEDOC_MODEL=test` swaps in a scripted offline model. |
+| `agent/tools.py` | The genetics toolset (below). Tools that change the case return a `ToolReturn` with an AG-UI `STATE_SNAPSHOT`, so the UI updates live. Invalid input raises `ModelRetry` with a hint the model can act on. |
+| `agent/state.py` | `CaseState`, the shared state: HPO terms, candidates, report sections, variant counts. |
+| `agent/prompts.py` | System prompt (German clinical genetics conventions, workflow, rules on evidence). |
+| `services/` | Plain async clients and logic with no agent dependency: `hpo` (local ontology, German search, Resnik phenotype similarity), `vep`, `gnomad`, `ncbi` (ClinVar, PubMed), `acmg`, `vcf`, `phenopacket` (import and variant spiking), `http` (cache, rate limits, retries). |
+| `cases.py`, `db.py` | SQLite access. The database is the source of truth; the shared state is a read model of it. |
+
+**Agent tools**
+
+| Step | Tools |
+|---|---|
+| Case and phenotype | `get_case`, `hpo_search`, `propose_hpo_terms` (validated against the ontology, stored as *proposed*) |
+| Variants | `annotate_variants` (VEP + gnomAD), `filter_variants` (AF, impact, genes; sorted by phenotype match) |
+| Knowledge | `rank_genes_by_phenotype`, `gene_disease_profile`, `gnomad_variant`, `gnomad_gene_constraint`, `clinvar_search`, `pubmed_search`, `pubmed_fetch` |
+| Classification and output | `acmg_classify`, `save_candidates` (checks variants and PMIDs, computes class), `write_report` (checks PMIDs) |
+| Frontend tool (human in the loop) | `confirm_hpo_terms`: defined in React, executed by the doctor |
+
+### Frontend (`frontend/src`)
+
+React + TypeScript + Vite + Tailwind, with CopilotKit v2 for the agent UI:
+
+- **Three-column workspace.** Left: clinical text, VCF upload, phenotype list with HPO search. Middle: step
+  buttons (1 Phänotyp, 2 Analyse, 3 Befund) and the `CopilotChat`. Right: candidates, variant table, report.
+- **Shared state.** `useAgent` subscribes to the AG-UI state. Every `STATE_SNAPSHOT` from a tool updates the
+  phenotype list, candidate cards and report draft while the agent works. Doctor edits go through REST and
+  then `agent.setState(...)`, so the next run sees them.
+- **Generative UI.** `useRenderTool` draws tool calls as cards in the chat: filtered variants as a table,
+  ACMG results as badges, PubMed reads as citation lists, saved candidates with their computed class.
+  `useDefaultRenderTool` covers the rest.
+- **Human in the loop.** `useHumanInTheLoop` registers `confirm_hpo_terms`. The agent calls it, the doctor
+  ticks terms in the chat and clicks *Übernehmen*, and the agent continues with the confirmed set.
+
+### Technology choices
+
+| Choice | Why | Alternative kept open |
+|---|---|---|
+| **Pydantic AI** for the agent | Kevin knows it; typed tools and dependencies; native AG-UI adapter; model-agnostic, which matters for a later EU-hosted or local model. | — |
+| **Claude Opus 5.5** as model | Strongest tool use and German; adaptive thinking with readable summaries for the reasoning panel. | Any Pydantic AI model via `GENEDOC_MODEL`. |
+| **AG-UI** between agent and UI | Open protocol: streaming text, reasoning, tool calls, shared state and frontend tools in one event stream. Decouples UI from agent framework. | — |
+| **CopilotKit** in React | Shared state, generative UI and human-in-the-loop out of the box on top of AG-UI. | **assistant-ui** (Kevin knows it) can sit on the same AG-UI endpoint if CopilotKit gets in the way. |
+| **FastAPI + SQLite + files** | Smallest thing that works locally; no login, no external services. | Postgres when there are several users. |
+| **Public REST APIs + disk cache** | Zero setup for small test VCFs. | Local VEP and Exomiser for full exomes (MVP 2). |
+
+**CopilotKit licensing note.** The scaffold connects CopilotKit straight to the Python AG-UI endpoint with
+`selfManagedAgents`, so no Node runtime is needed. CopilotKit logs that this option belongs to its paid
+Enterprise tier and asks for a license key in production. For private testing that is only a console
+warning. Before anyone outside the team uses it, either get a key or add the open-source `CopilotRuntime`
+(a small Node/Hono service that proxies to the same endpoint, passing the case ID as a forwarded property).
+
+## 3. The first MVP
+
+### Goal
+
+On a public or synthetic case with a small VCF, the doctor can go from referral letter to a German draft
+report in one sitting, and we can measure whether the causal variant was found.
+
+### In scope (MVP 1)
+
+| Case-flow step | MVP 1 behaviour |
+|---|---|
+| 1. Case input | Manual case (German letter + VCF upload) or import of a GA4GH phenopacket, whose causal variant is spiked into a background VCF. GRCh38, single sample, up to about 2,000 variants. |
+| 2. Phenotyping | Agent proposes HPO terms with quotes from the letter, including excluded findings. Doctor confirms inline (HITL) or in the panel. German and English HPO search. |
+| 3. Annotation and ranking | VEP REST + gnomAD v4 on all variants; filter by AF and impact; rank by HPO similarity of the gene. |
+| 4. Candidate review | For the top candidates the agent checks gnomAD, ClinVar, gene-disease profile, constraint, and reads PubMed abstracts. Saves up to 10 ranked candidates. |
+| 5. ACMG evidence | Codes with rationale and sources; class by the deterministic calculator; warnings for conflicts and retired codes. |
+| 6. Draft report | Six German sections (Indikation, Klinische Angaben, Methode, Befund, Beurteilung, Empfehlung) from confirmed findings only; Markdown export. |
+| 7. Doctor review | Accept or reject each candidate with a note; edit the report; every action in the audit table. |
+
+### Out of scope for MVP 1
+
+Whole exomes and genomes, trios and segregation, CNVs and structural variants, Exomiser, the doctor's own
+report template and DOCX export, login and multi-user, server-side chat history, OMIM (licence), any real
+patient data.
+
+### Acceptance criteria
+
+1. With a real API key, all three steps run end to end on the demo case and on 5 imported phenopackets.
+2. Every PMID in a candidate or report was fetched in that case (enforced; verify by spot check).
+3. Every ACMG class equals the calculator's output for the stored codes (enforced).
+4. On a first set of 30 spiked Phenopacket Store cases: causal gene in top 1 / 3 / 10 reported, per case
+   cost and run time recorded.
+5. The doctor rates 10 draft reports (1–5) and we record minutes of editing per report.
+
+## 4. How we start
+
+### Already done (this scaffold)
+
+- Backend with all tools, SQLite schema, deterministic ACMG, local HPO with German labels, phenopacket
+  import and spiking, response cache. 13 tests, including an end-to-end AG-UI run with the offline model.
+- Frontend workspace with CopilotKit chat, shared state, generative UI and the HITL confirmation, checked
+  in a headless browser against the offline model.
+- A synthetic German demo case (cystic fibrosis, compound heterozygous CFTR) with decoy variants.
+
+Not yet verified: the live public APIs (VEP, gnomAD, ClinVar, PubMed) and a run with the real model. The
+build sandbox had neither network access to those hosts nor an API key. That is the first task.
+
+### Milestones
+
+| # | Milestone | Work | Done when |
+|---|---|---|---|
+| M1 | First real runs | Add `ANTHROPIC_API_KEY`; run the demo case; fix whatever the live APIs return differently (VEP plugin fields, gnomAD schema, ClinVar summary fields); tune the prompt. | Demo case reaches a draft report with CFTR on top. |
+| M2 | Test corpus | Script to pull Phenopacket Store cases (GRCh38 variants only) and build realistic backgrounds: a GIAB HG002 exonic subset of ~1,000 variants. Optional German letters generated from phenopackets, marked synthetic. Freeze a held-out set of cases published after the model's training cutoff. | 100 importable cases, 30 frozen as held-out. |
+| M3 | Evaluation harness | Headless runner (Pydantic AI directly, no UI) over the corpus; top-1/3/10 of causal gene, citation check, ACMG agreement with ClinVar expert-panel entries, tokens and cost. | One command produces a results table. |
+| M4 | Doctor sessions | 20–30 cases with the Humangenetiker; collect the real report structure they use; log edits and ratings. | Ratings and edit times for 10+ reports. |
+
+### MVP 2 (after MVP 1 is measured)
+
+Exomiser in a container (needs about 100 GB of data) plus local VEP for whole exomes, with PhEval to compare
+against Exomiser alone; trios and de-novo logic; the doctor's report template and DOCX export; server-side
+conversation history (a SQLite `ConversationStore`); CopilotRuntime instead of `selfManagedAgents`;
+literature evidence extraction for PS3, PS4, PM3 and PP1 from full text; reanalysis of unsolved cases.
+
+## 5. Running it
+
+See the README. In short: `scripts/fetch_reference_data.sh`, copy `.env.example` to `.env`, then either
+`docker compose up` or run `uvicorn` and `npm run dev` directly. `GENEDOC_MODEL=test` runs the whole UI
+without an API key.
+
+## 6. Open questions
+
+1. What report structure does the doctor use today? One anonymised example report would fix the output.
+2. Which success measure matters most to the doctor: ranking accuracy, time saved, or report quality?
+3. Should a local open-weight model be benchmarked from the start, given a clinical version will need one?
+4. CopilotKit licence key, or the open-source runtime, before anyone outside the team uses it?
