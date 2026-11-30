@@ -31,17 +31,44 @@ log = logging.getLogger("genedoc")
 DEMO_DIR = Path(__file__).resolve().parent.parent / "demo"
 
 
-def seed_demo() -> None:
-    if cases.list_cases():
-        return
-    meta = json.loads((DEMO_DIR / "demo_case.json").read_text())
-    case = cases.create_case(meta["title"], meta["clinical_text"], meta.get("sex"), meta.get("age"),
-                             meta.get("family_history", ""), "demo", meta.get("ground_truth"))
-    dest = settings.uploads_dir / case["id"] / "demo.vcf"
+def _seed_vcf(case_id: str, src: Path, name: str) -> None:
+    dest = settings.uploads_dir / case_id / name
     dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy(DEMO_DIR / "demo.vcf", dest)
-    cases.import_vcf(case["id"], dest)
-    log.info("Seeded demo case %s", case["id"])
+    shutil.copy(src, dest)
+    cases.import_vcf(case_id, dest)
+
+
+def seed_demo() -> None:
+    """Create the bundled cases once: the synthetic CF demo and the public Phenopacket Store cases."""
+    existing = {c["source"] for c in cases.list_cases()}
+    if "demo" not in existing:
+        meta = json.loads((DEMO_DIR / "demo_case.json").read_text())
+        case = cases.create_case(meta["title"], meta["clinical_text"], meta.get("sex"), meta.get("age"),
+                                 meta.get("family_history", ""), "demo", meta.get("ground_truth"))
+        _seed_vcf(case["id"], DEMO_DIR / "demo.vcf", "demo.vcf")
+        log.info("Seeded demo case %s", case["id"])
+    for meta_path in sorted((DEMO_DIR / "cases").glob("*.case.json")):
+        case = seed_public_case(meta_path, existing)
+        if case:
+            log.info("Seeded public case %s (%s)", case["id"], case["source"])
+
+
+def seed_public_case(meta_path: Path, existing: set[str] | None = None) -> dict[str, Any] | None:
+    """A public case: German letter written from a phenopacket, causal variant spiked into decoys.
+    HPO terms are NOT imported (the agent has to extract them from the letter); they stay in the
+    ground truth for scoring phenotype extraction."""
+    meta = json.loads(meta_path.read_text())
+    pp = phenopacket.load(meta_path.parent / meta["phenopacket"])
+    source = f"phenopacket:{pp['id']}"
+    if existing is not None and source in existing:
+        return None
+    truth = {**pp["ground_truth"], "hpo_terms": pp["hpo_terms"], "references": pp["references"]}
+    case = cases.create_case(meta["title"], meta["clinical_text"], pp["sex"], pp["age"],
+                             meta.get("family_history", ""), source, truth)
+    vcf = phenopacket.spike_vcf((meta_path.parent / meta["background"]).resolve(), pp["ground_truth"]["variants"],
+                                settings.uploads_dir / case["id"] / "case.vcf")
+    cases.import_vcf(case["id"], vcf)
+    return case
 
 
 @asynccontextmanager

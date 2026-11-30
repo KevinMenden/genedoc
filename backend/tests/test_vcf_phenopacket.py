@@ -1,4 +1,5 @@
 from pathlib import Path
+import respx
 
 from genedoc.services import phenopacket
 from genedoc.services.vcf import parse_vcf, to_vep_input
@@ -48,3 +49,17 @@ def test_phenopacket_parse_and_spike(tmp_path):
     ids = [v.variant_id for v in parse_vcf(out)]
     assert "2-166000000-A-G" in ids and len(ids) == 6
     assert ids == sorted(ids, key=lambda i: (int(i.split("-")[0]) if i.split("-")[0].isdigit() else 99, int(i.split("-")[1])))
+
+
+@respx.mock
+async def test_gnomad_errors_are_not_absence():
+    """A schema or server error from gnomAD must not be read as 'absent from gnomAD' (which would support PM2)."""
+    import httpx
+    import pytest
+    from genedoc.services import gnomad
+    route = respx.post("https://gnomad.broadinstitute.org/api")
+    route.mock(return_value=httpx.Response(200, json={"data": {"variant": None}, "errors": [{"message": "Variant not found"}]}))
+    assert (await gnomad.variant_frequency("1-100-A-G"))["found"] is False
+    route.mock(return_value=httpx.Response(200, json={"errors": [{"message": 'Cannot query field "ac_hom"'}]}))
+    with pytest.raises(gnomad.GnomadError):
+        await gnomad.variant_frequency("1-101-A-G")

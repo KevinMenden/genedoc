@@ -34,3 +34,20 @@ including explicitly absent findings as excluded. Then stop and ask the doctor t
 ClinVar, gene-disease profiles, constraint and literature. Save up to 10 ranked candidates with ACMG evidence.
 3. Report: draft the report sections from confirmed HPO terms and saved candidates only.
 """
+
+# Step prompts for headless runs (genedoc/cli.py). The UI's versions live in frontend/src/lib/tasks.ts.
+STEP_PROMPTS = {
+    "phenotype": (
+        "Lies die klinischen Angaben dieses Falls und schlage passende HPO-Terme vor (mit Zitat aus dem Text). "
+        "Erfasse auch ausdrücklich verneinte Befunde als 'excluded'. Fasse danach kurz zusammen."
+    ),
+    "analyse": (
+        "Analysiere den Fall: annotiere die Varianten, filtere sie, priorisiere Gene anhand der bestätigten "
+        "HPO-Terme und prüfe die besten Kandidaten mit gnomAD, ClinVar, Gen-Krankheits-Profilen und Literatur. "
+        "Speichere am Ende eine Rangliste mit ACMG-Evidenz und fasse das Ergebnis kurz zusammen."
+    ),
+    "report": (
+        "Erstelle den Entwurf des Befundberichts auf Deutsch aus den bestätigten HPO-Termen und den gespeicherten "
+        "Kandidaten. Berücksichtige die Bewertungen der Kandidaten (akzeptiert/abgelehnt)."
+    ),
+}

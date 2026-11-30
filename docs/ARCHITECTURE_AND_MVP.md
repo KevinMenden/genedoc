@@ -153,22 +153,55 @@ patient data.
 ### Already done (this scaffold)
 
 - Backend with all tools, SQLite schema, deterministic ACMG, local HPO with German labels, phenopacket
-  import and spiking, response cache. 13 tests, including an end-to-end AG-UI run with the offline model.
+  import and spiking, response cache. 15 tests, including an end-to-end AG-UI run and the full MVP flow with the offline model.
 - Frontend workspace with CopilotKit chat, shared state, generative UI and the HITL confirmation, checked
   in a headless browser against the offline model.
-- A synthetic German demo case (cystic fibrosis, compound heterozygous CFTR) with decoy variants.
+- A synthetic German demo case (cystic fibrosis, compound heterozygous CFTR) with decoy variants, and the
+  public Kabuki case described below.
 
 Not yet verified: the live public APIs (VEP, gnomAD, ClinVar, PubMed) and a run with the real model. The
 build sandbox had neither network access to those hosts nor an API key. That is the first task.
 
+### The first public case
+
+`backend/demo/cases/PMID_25142838_P2.case.json` is the MVP's reference case: a 5-year-old girl with Kabuki
+syndrome 1 from Phenopacket Store (KMT2D c.3754C>T, p.Arg1252Ter, heterozygous; PMID 25142838).
+
+- **Input:** a synthetic German referral letter written from the published findings, including the normal
+  echocardiography (12 excluded cardiac terms). HPO terms are *not* imported: the agent has to extract them.
+- **VCF:** the causal variant spiked into 90 decoys (`backend/demo/background_decoys.vcf`): heterozygous
+  Phenopacket Store variants from 80 autosomal-recessive genes (carrier status, as in a real exome) and 10
+  dominant genes, built by `scripts/build_decoy_background.py`. All decoys are published disease variants, so
+  variant-level evidence alone cannot find the answer; phenotype and inheritance have to.
+- **Ground truth:** gene, variant and the phenopacket's HPO terms, stored with the case and never shown to
+  the agent or the UI.
+
+Offline check (`tests/test_mvp_flow.py`, scripted model, mocked VEP and gnomAD): with the published HPO terms
+confirmed, KMT2D ranks first by phenotype among all 91 variants, the ACMG calculator gives *Pathogenic* for
+PVS1 + PM2_Supporting + PP4, and the report sections are written.
+
+### Headless runner and scoring
+
+```bash
+cd backend
+python -m genedoc.cli list                     # case ids
+python -m genedoc.cli run CASE_ID              # phenotype -> analyse -> report, prints tool calls and score
+python -m genedoc.cli score CASE_ID
+```
+
+The runner simulates the doctor by confirming every proposed HPO term after step 1. The score reports HPO
+recall and precision against the phenopacket (an ancestor or descendant counts as a match), recall of
+excluded findings, the rank of the causal gene and variant, its computed ACMG class, and how many report
+sections were filled, plus tokens and run time.
+
 ### Milestones
 
-| # | Milestone | Work | Done when |
+| # | Milestone | Work | Status |
 |---|---|---|---|
-| M1 | First real runs | Add `ANTHROPIC_API_KEY`; run the demo case; fix whatever the live APIs return differently (VEP plugin fields, gnomAD schema, ClinVar summary fields); tune the prompt. | Demo case reaches a draft report with CFTR on top. |
-| M2 | Test corpus | Script to pull Phenopacket Store cases (GRCh38 variants only) and build realistic backgrounds: a GIAB HG002 exonic subset of ~1,000 variants. Optional German letters generated from phenopackets, marked synthetic. Freeze a held-out set of cases published after the model's training cutoff. | 100 importable cases, 30 frozen as held-out. |
-| M3 | Evaluation harness | Headless runner (Pydantic AI directly, no UI) over the corpus; top-1/3/10 of causal gene, citation check, ACMG agreement with ClinVar expert-panel entries, tokens and cost. | One command produces a results table. |
-| M4 | Doctor sessions | 20–30 cases with the Humangenetiker; collect the real report structure they use; log edits and ratings. | Ratings and edit times for 10+ reports. |
+| M1 | First real runs | Run the public case with the real model and the live public APIs; fix what the live APIs return differently; tune the prompt. | Ready to run. Needs a session with network access to the three APIs (the `genedoc` cloud environment allows them) and an Anthropic API key, or a run on a local machine. |
+| M2 | Test corpus | Import more Phenopacket Store cases with generated German letters; realistic GIAB backgrounds; held-out set after the model's training cutoff. | Decoy builder and one case done. |
+| M3 | Evaluation harness | Run the headless runner over the corpus; aggregate top-1/3/10, HPO recall, ACMG agreement, cost. | Single-case runner and scoring done. |
+| M4 | Doctor sessions | 20–30 cases with the Humangenetiker; collect the real report structure; log edits and ratings. | Not started. |
 
 ### MVP 2 (after MVP 1 is measured)
 

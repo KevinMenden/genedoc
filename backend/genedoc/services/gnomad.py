@@ -29,6 +29,10 @@ query Gene($g: String!) {
 }"""
 
 
+class GnomadError(RuntimeError):
+    pass
+
+
 def _af(d: dict | None) -> float | None:
     if not d or not d.get("an"):
         return None
@@ -39,9 +43,13 @@ async def variant_frequency(variant_id: str) -> dict[str, Any]:
     """variant_id is chrom-pos-ref-alt on GRCh38, e.g. 7-117559590-ATCT-A."""
     data = await request_json("POST", URL, json_body={"query": VARIANT_Q, "variables": {"id": variant_id, "ds": DATASET}})
     v = (data.get("data") or {}).get("variant")
+    errors = [e.get("message", "") for e in data.get("errors", [])]
     if not v:
-        errors = [e.get("message") for e in data.get("errors", [])]
-        return {"variant_id": variant_id, "found": False, "note": "; ".join(errors) or "not in gnomAD v4", "af": 0.0}
+        # Only a genuine "not found" means absent from gnomAD (PM2 evidence). Any other error must not be
+        # mistaken for absence, so surface it instead.
+        if errors and not all("not found" in m.lower() for m in errors):
+            raise GnomadError(f"gnomAD query failed for {variant_id}: {'; '.join(errors)}")
+        return {"variant_id": variant_id, "found": False, "note": "not in gnomAD v4", "af": 0.0, "dataset": DATASET}
     ex, ge = v.get("exome"), v.get("genome")
     ac = sum((d or {}).get("ac", 0) for d in (ex, ge))
     an = sum((d or {}).get("an", 0) for d in (ex, ge))
@@ -65,6 +73,8 @@ async def variant_frequency(variant_id: str) -> dict[str, Any]:
 async def gene_constraint(symbol: str) -> dict[str, Any]:
     data = await request_json("POST", URL, json_body={"query": GENE_Q, "variables": {"g": symbol}})
     g = (data.get("data") or {}).get("gene")
+    if data.get("errors") and not g:
+        raise GnomadError(f"gnomAD gene query failed for {symbol}: {data['errors'][0].get('message')}")
     if not g:
         return {"gene": symbol, "found": False}
     return {"gene": symbol, "found": True, **(g.get("gnomad_constraint") or {})}

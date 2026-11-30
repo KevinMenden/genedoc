@@ -29,10 +29,21 @@ GENEDOC_DATA_DIR=../data .venv/bin/uvicorn genedoc.main:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-A synthetic demo case (German referral letter, small VCF) is created on first start. Use the step buttons
+Two cases are created on first start: a synthetic cystic fibrosis demo and a public Kabuki syndrome case
+from Phenopacket Store with a German referral letter and 90 decoy variants. Use the step buttons
 *1 · Phänotyp erfassen*, *2 · Varianten analysieren*, *3 · Befund entwerfen*, or chat with the agent.
 Import cases from [Phenopacket Store](https://github.com/monarch-initiative/phenopacket-store) with the
 *Phenopacket* button: the causal variant is kept as ground truth and spiked into a background VCF.
+
+## Headless runs
+
+```bash
+cd backend
+python -m genedoc.cli list              # case ids
+python -m genedoc.cli run CASE_ID       # phenotype -> analyse -> report, then score against ground truth
+```
+
+The bundled public case (Kabuki syndrome, KMT2D, from Phenopacket Store) is the MVP reference case.
 
 ## Tests
 
