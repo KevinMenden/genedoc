@@ -17,7 +17,7 @@ Architecture, MVP scope and milestones: [docs/ARCHITECTURE_AND_MVP.md](docs/ARCH
 scripts/fetch_reference_data.sh
 
 # 2. Settings
-cp .env.example .env        # add ANTHROPIC_API_KEY, or set GENEDOC_MODEL=test to try the UI offline
+cp .env.example .env        # add ANTHROPIC_API_KEY or OPENROUTER_API_KEY, or set GENEDOC_MODEL=test to try the UI offline
 
 # 3a. Docker
 docker compose up --build   # UI on http://localhost:5173, API on http://localhost:8000/docs
@@ -45,10 +45,19 @@ python -m genedoc.cli run CASE_ID       # phenotype -> analyse -> report, then s
 
 The bundled public case (Kabuki syndrome, KMT2D, from Phenopacket Store) is the MVP reference case.
 
+To compare models, set `OPENROUTER_API_KEY` and pick one per run; the usage summary includes OpenRouter's billed cost:
+
+```bash
+GENEDOC_MODEL=openrouter:anthropic/claude-opus-5.5 python -m genedoc.cli run CASE_ID
+GENEDOC_MODEL=openrouter:google/gemini-3.8-flash   python -m genedoc.cli run CASE_ID
+```
+
+The model needs tool calling; OpenRouter only routes to endpoints that support it.
+
 ## Tests
 
 ```bash
-cd backend && .venv/bin/python -m pytest
+cd backend && uv run pytest
 ```
 
 Includes an end-to-end AG-UI run against the scripted offline model (`GENEDOC_MODEL=test`).

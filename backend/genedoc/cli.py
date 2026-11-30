@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 from pydantic_ai import FunctionToolCallEvent, FunctionToolResultEvent, PartDeltaEvent, TextPartDelta
-from pydantic_ai.messages import ModelMessage
+from pydantic_ai.messages import ModelMessage, ModelResponse
 
 from . import cases, db
 from .agent.agent import agent, model, model_settings, usage_limits
@@ -42,7 +42,8 @@ def _confirm_proposed(case_id: str) -> int:
 async def run_case(case_id: str, steps: list[str], verbose: bool = True) -> dict:
     history: list[ModelMessage] = []
     deps = Deps(case_id=case_id)  # shared across steps so fetched PMIDs stay citable
-    totals = {"input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "requests": 0, "seconds": 0.0}
+    totals = {"model": settings.model, "input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "requests": 0,
+              "cost_usd": None, "seconds": 0.0}
     for step in steps:
         t0 = time.monotonic()
         run_id = cases.create_run(case_id, f"cli:{step}", STEP_PROMPTS[step], settings.model)
@@ -72,6 +73,11 @@ async def run_case(case_id: str, steps: list[str], verbose: bool = True) -> dict
         for k in ("input_tokens", "output_tokens", "cache_read_tokens", "requests"):
             totals[k] += getattr(u, k) or 0
         totals["seconds"] += time.monotonic() - t0
+        # OpenRouter reports the billed cost on each response; direct Anthropic runs do not.
+        costs = [m.provider_details["cost"] for m in result.new_messages()
+                 if isinstance(m, ModelResponse) and (m.provider_details or {}).get("cost") is not None]
+        if costs:
+            totals["cost_usd"] = round((totals["cost_usd"] or 0) + sum(costs), 4)
         cases.finish_run(run_id, json.loads(result.new_messages_json()), "done", None,
                          {k: getattr(u, k) for k in ("input_tokens", "output_tokens", "cache_read_tokens", "requests")})
         if step == "phenotype":

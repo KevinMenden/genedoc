@@ -37,7 +37,7 @@ flowchart LR
   subgraph Backend["Backend: FastAPI (Python)"]
     AGUI["/api/agent/{case}<br/>AG-UI endpoint"]
     REST["/api/cases/…<br/>REST for doctor edits"]
-    Agent[Pydantic AI agent<br/>Claude Opus 5.5]
+    Agent[Pydantic AI agent<br/>Claude Opus 5.5, or any model via OpenRouter]
     Tools[Genetics toolset<br/>15 tools]
     ACMG[ACMG points calculator]
     HPO[Local HPO index<br/>EN + DE labels]
@@ -65,7 +65,7 @@ flowchart LR
 | Module | Role |
 |---|---|
 | `main.py` | FastAPI app. REST endpoints for cases, HPO, variants, candidates, report, export. `POST /api/agent/{case_id}` is the AG-UI endpoint, served by Pydantic AI's `AGUIAdapter`. |
-| `agent/agent.py` | The Pydantic AI `Agent`: instructions, toolset, model settings (adaptive thinking with summarised reasoning streamed to the UI, effort, prompt caching), usage limits. `GENEDOC_MODEL=test` swaps in a scripted offline model. |
+| `agent/agent.py` | The Pydantic AI `Agent`: instructions, toolset, model selection and per-provider settings (for Anthropic: adaptive thinking with summarised reasoning streamed to the UI, effort, prompt caching; for OpenRouter: reasoning effort, routing, cost reporting), usage limits. `GENEDOC_MODEL=test` swaps in a scripted offline model. |
 | `agent/tools.py` | The genetics toolset (below). Tools that change the case return a `ToolReturn` with an AG-UI `STATE_SNAPSHOT`, so the UI updates live. Invalid input raises `ModelRetry` with a hint the model can act on. |
 | `agent/state.py` | `CaseState`, the shared state: HPO terms, candidates, report sections, variant counts. |
 | `agent/prompts.py` | System prompt (German clinical genetics conventions, workflow, rules on evidence). |
@@ -102,7 +102,7 @@ React + TypeScript + Vite + Tailwind, with CopilotKit v2 for the agent UI:
 | Choice | Why | Alternative kept open |
 |---|---|---|
 | **Pydantic AI** for the agent | Kevin knows it; typed tools and dependencies; native AG-UI adapter; model-agnostic, which matters for a later EU-hosted or local model. | — |
-| **Claude Opus 5.5** as model | Strongest tool use and German; adaptive thinking with readable summaries for the reasoning panel. | Any Pydantic AI model via `GENEDOC_MODEL`. |
+| **Claude Opus 5.5** as model | Strongest tool use and German; adaptive thinking with readable summaries for the reasoning panel. | Any Pydantic AI model via `GENEDOC_MODEL`. **OpenRouter** (`openrouter:<vendor>/<model>`, one `OPENROUTER_API_KEY`) to compare models on the same cases; it routes only to endpoints that support every parameter sent (tool calling) and, by default, only to providers that don't store or train on prompts. Anthropic-only settings (adaptive thinking, effort, cache points) go to Anthropic only; through OpenRouter they become its `reasoning.effort` and cache options. |
 | **AG-UI** between agent and UI | Open protocol: streaming text, reasoning, tool calls, shared state and frontend tools in one event stream. Decouples UI from agent framework. | — |
 | **CopilotKit** in React | Shared state, generative UI and human-in-the-loop out of the box on top of AG-UI. | **assistant-ui** (Kevin knows it) can sit on the same AG-UI endpoint if CopilotKit gets in the way. |
 | **FastAPI + SQLite + files** | Smallest thing that works locally; no login, no external services. | Postgres when there are several users. |
@@ -153,14 +153,15 @@ patient data.
 ### Already done (this scaffold)
 
 - Backend with all tools, SQLite schema, deterministic ACMG, local HPO with German labels, phenopacket
-  import and spiking, response cache. 15 tests, including an end-to-end AG-UI run and the full MVP flow with the offline model.
+  import and spiking, response cache. 25 tests, including end-to-end AG-UI runs with the offline model and through a mocked OpenRouter, and the full MVP flow with the offline model.
 - Frontend workspace with CopilotKit chat, shared state, generative UI and the HITL confirmation, checked
   in a headless browser against the offline model.
 - A synthetic German demo case (cystic fibrosis, compound heterozygous CFTR) with decoy variants, and the
   public Kabuki case described below.
 
-Not yet verified: the live public APIs (VEP, gnomAD, ClinVar, PubMed) and a run with the real model. The
-build sandbox had neither network access to those hosts nor an API key. That is the first task.
+Checked against the live APIs with the offline model (30 Nov 2026): VEP with plugins needs ~1 s per variant, so
+it now gets small parallel batches; gnomAD allows ~10 requests/min and 25 variants per query, so it now gets
+20-variant aliased queries. Not yet verified: a run with a real model. That is the first task.
 
 ### The first public case
 
@@ -198,7 +199,7 @@ sections were filled, plus tokens and run time.
 
 | # | Milestone | Work | Status |
 |---|---|---|---|
-| M1 | First real runs | Run the public case with the real model and the live public APIs; fix what the live APIs return differently; tune the prompt. | Ready to run. Needs a session with network access to the three APIs (the `genedoc` cloud environment allows them) and an Anthropic API key, or a run on a local machine. |
+| M1 | First real runs | Run the public case with the real model and the live public APIs; fix what the live APIs return differently; tune the prompt. | Ready to run. Needs a session with network access to the three APIs (the `genedoc` cloud environment allows them) and an Anthropic or OpenRouter API key, or a run on a local machine. |
 | M2 | Test corpus | Import more Phenopacket Store cases with generated German letters; realistic GIAB backgrounds; held-out set after the model's training cutoff. | Decoy builder and one case done. |
 | M3 | Evaluation harness | Run the headless runner over the corpus; aggregate top-1/3/10, HPO recall, ACMG agreement, cost. | Single-case runner and scoring done. |
 | M4 | Doctor sessions | 20–30 cases with the Humangenetiker; collect the real report structure; log edits and ratings. | Not started. |
