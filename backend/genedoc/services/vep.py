@@ -1,11 +1,13 @@
 """Variant annotation with the Ensembl VEP REST API (GRCh38).
 
-Public REST is fine for test cases of up to a few thousand variants (200 per request).
+Public REST is fine for test cases of up to a few thousand variants. With the plugins enabled the
+server needs roughly 1 s per variant, so we send small batches in parallel with a generous timeout.
 For whole exomes, MVP 2 switches to a local VEP or to Exomiser's own annotation.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -16,7 +18,8 @@ from .http import request_json
 log = logging.getLogger(__name__)
 
 VEP_URL = "https://rest.ensembl.org/vep/human/region"
-BATCH = 200
+BATCH = 25
+TIMEOUT = 240.0
 BASE_PARAMS = {"hgvs": 1, "canonical": 1, "mane": 1, "numbers": 1, "variant_class": 1}
 PLUGIN_PARAMS = {"REVEL": 1, "AlphaMissense": 1, "SpliceAI": 2, "CADD": 1, "LoF": 1}
 
@@ -69,20 +72,25 @@ def summarise(rec: dict) -> dict[str, Any]:
     return out
 
 
+async def _annotate_batch(batch: list[str]) -> list[dict]:
+    body = {"variants": batch}
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    try:
+        return await request_json("POST", VEP_URL, params={**BASE_PARAMS, **PLUGIN_PARAMS}, json_body=body,
+                                  headers=headers, timeout=TIMEOUT)
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code != 400:
+            raise
+        log.warning("VEP rejected plugin options, retrying without plugins: %s", e.response.text[:200])
+        return await request_json("POST", VEP_URL, params=BASE_PARAMS, json_body=body, headers=headers,
+                                  timeout=TIMEOUT)
+
+
 async def annotate(vep_inputs: list[str]) -> list[dict[str, Any]]:
     """Annotate VCF-style input strings; returns one summary per input, in input order where possible."""
+    batches = [vep_inputs[i : i + BATCH] for i in range(0, len(vep_inputs), BATCH)]
     results: dict[str, dict] = {}
-    for i in range(0, len(vep_inputs), BATCH):
-        batch = vep_inputs[i : i + BATCH]
-        body = {"variants": batch}
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
-        try:
-            data = await request_json("POST", VEP_URL, params={**BASE_PARAMS, **PLUGIN_PARAMS}, json_body=body, headers=headers)
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code != 400:
-                raise
-            log.warning("VEP rejected plugin options, retrying without plugins: %s", e.response.text[:200])
-            data = await request_json("POST", VEP_URL, params=BASE_PARAMS, json_body=body, headers=headers)
+    for data in await asyncio.gather(*(_annotate_batch(b) for b in batches)):
         for rec in data:
             results[rec.get("input", "")] = summarise(rec)
     return [results.get(v, {"error": "no VEP result"}) for v in vep_inputs]

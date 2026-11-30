@@ -3,7 +3,9 @@
   python -m genedoc.cli list
   python -m genedoc.cli run CASE_ID [--steps phenotype analyse report]
   python -m genedoc.cli score CASE_ID
-  python -m genedoc.cli import-phenopacket FILE.json [--letter CASE.json]
+  python -m genedoc.cli import-public demo/cases/NAME.case.json
+
+The bundled demo and public cases are seeded on first use, as the server does at startup.
 
 In headless runs the doctor is simulated: after the phenotype step, every term the agent proposed is confirmed.
 Set GENEDOC_MODEL=test for a dry run of the plumbing without an API key.
@@ -94,6 +96,8 @@ def main() -> None:
     args = ap.parse_args()
 
     db.init_db()
+    from .main import seed_demo
+    seed_demo()
     if args.cmd == "list":
         for c in cases.list_cases():
             print(f"{c['id']}  {c['n_variants']:>4} var  {c['n_hpo']:>3} hpo  {c['source']:<40} {c['title'][:60]}")

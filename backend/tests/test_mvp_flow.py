@@ -36,6 +36,13 @@ def _vep(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json=out)
 
 
+def _gnomad_absent(request: httpx.Request) -> httpx.Response:
+    import json
+    aliases = re.findall(r"(v\d+): variant\(", json.loads(request.content)["query"])
+    return httpx.Response(200, json={"data": {a: None for a in aliases},
+                                     "errors": [{"message": "Variant not found"} for _ in aliases]})
+
+
 @needs_hpo
 @respx.mock
 async def test_public_case_letter_to_report(monkeypatch):
@@ -46,8 +53,7 @@ async def test_public_case_letter_to_report(monkeypatch):
 
     monkeypatch.setattr(config.settings, "model", "test")
     respx.post(url__startswith="https://rest.ensembl.org/vep/").mock(side_effect=_vep)
-    respx.post("https://gnomad.broadinstitute.org/api").mock(
-        return_value=httpx.Response(200, json={"data": {"variant": None}, "errors": [{"message": "Variant not found"}]}))
+    respx.post("https://gnomad.broadinstitute.org/api").mock(side_effect=_gnomad_absent)
 
     db.init_db()
     case = seed_public_case(DEMO_DIR / "cases" / "PMID_25142838_P2.case.json")

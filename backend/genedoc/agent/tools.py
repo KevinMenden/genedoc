@@ -165,12 +165,12 @@ async def annotate_variants(ctx: RunContext[Deps]) -> ToolReturn:
         objs = [vcf_svc.VcfVariant(v["chrom"], v["pos"], v["ref"], v["alt"], v["qual"], v["filter"],
                                    v["genotype"], v["zygosity"]) for v in variants]
         anns = await vep.annotate([vcf_svc.to_vep_input(o) for o in objs])
+        need_af = [v["variant_id"] for v, ann in zip(variants, anns)
+                   if IMPACT_RANK.get(ann.get("impact", "MODIFIER"), 3) <= 1 or "splice" in (ann.get("consequence") or "")]
+        freqs = await gnomad.variant_frequencies(need_af)
         for v, ann in zip(variants, anns):
-            if IMPACT_RANK.get(ann.get("impact", "MODIFIER"), 3) <= 1 or "splice" in (ann.get("consequence") or ""):
-                try:
-                    ann["gnomad"] = await gnomad.variant_frequency(v["variant_id"])
-                except Exception as e:  # noqa: BLE001 - keep annotating the other variants
-                    ann["gnomad"] = {"error": str(e)[:200]}
+            if v["variant_id"] in freqs:
+                ann["gnomad"] = freqs[v["variant_id"]]
             cases.set_variant_annotation(cid, v["variant_id"], ann)
     by_impact: dict[str, int] = {}
     allv = cases.list_variants(cid)

@@ -23,7 +23,7 @@ cp .env.example .env        # add ANTHROPIC_API_KEY, or set GENEDOC_MODEL=test t
 docker compose up --build   # UI on http://localhost:5173, API on http://localhost:8000/docs
 
 # 3b. Or run directly
-cd backend && uv venv && uv pip install -e ".[dev]"
+cd backend && uv sync   # also installs the dev group (pytest, respx)
 set -a; source ../.env; set +a
 GENEDOC_DATA_DIR=../data .venv/bin/uvicorn genedoc.main:app --reload --port 8000
 cd frontend && npm install && npm run dev

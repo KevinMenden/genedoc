@@ -63,3 +63,30 @@ async def test_gnomad_errors_are_not_absence():
     route.mock(return_value=httpx.Response(200, json={"errors": [{"message": 'Cannot query field "ac_hom"'}]}))
     with pytest.raises(gnomad.GnomadError):
         await gnomad.variant_frequency("1-101-A-G")
+
+
+@respx.mock
+async def test_gnomad_batches_with_aliases():
+    """Many variants go out BATCH per query; absent, present and failed batches are told apart."""
+    import json
+    import re
+    import httpx
+    from genedoc.services import gnomad
+    seen = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        q = json.loads(request.content)["query"]
+        pairs = re.findall(r'(v\d+): variant\(variantId: "([^"]+)"', q)
+        seen.append(len(pairs))
+        if any(vid == "3-1-A-G" for _, vid in pairs):
+            return httpx.Response(200, json={"errors": [{"message": "Query is too expensive (30). Maximum allowed cost is 25."}]})
+        data = {a: ({"variant_id": vid, "exome": {"ac": 1, "an": 100, "ac_hom": 0, "filters": []}, "genome": None}
+                    if vid.startswith("1-") else None) for a, vid in pairs}
+        return httpx.Response(200, json={"data": data, "errors": [{"message": "Variant not found"}]})
+
+    respx.post("https://gnomad.broadinstitute.org/api").mock(side_effect=answer)
+    ids = [f"1-{i}-A-G" for i in range(gnomad.BATCH)] + ["2-5-A-G", "3-1-A-G"]
+    out = await gnomad.variant_frequencies(ids)
+    assert seen == [gnomad.BATCH, 2]
+    assert out["1-0-A-G"]["found"] is True and out["1-0-A-G"]["af"] == 0.01
+    assert "error" in out["2-5-A-G"] and "error" in out["3-1-A-G"]  # a failed batch is never "absent"
