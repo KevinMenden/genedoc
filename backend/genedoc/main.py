@@ -62,7 +62,8 @@ def seed_public_case(meta_path: Path, existing: set[str] | None = None) -> dict[
     source = f"phenopacket:{pp['id']}"
     if existing is not None and source in existing:
         return None
-    truth = {**pp["ground_truth"], "hpo_terms": pp["hpo_terms"], "references": pp["references"]}
+    truth = {**pp["ground_truth"], "hpo_terms": pp["hpo_terms"], "references": pp["references"],
+             "held_out": bool(meta.get("held_out")), "difficulty": meta.get("difficulty")}
     case = cases.create_case(meta["title"], meta["clinical_text"], pp["sex"], pp["age"],
                              meta.get("family_history", ""), source, truth)
     vcf = phenopacket.spike_vcf((meta_path.parent / meta["background"]).resolve(), pp["ground_truth"]["variants"],

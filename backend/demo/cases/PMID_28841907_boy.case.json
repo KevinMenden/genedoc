@@ -1,0 +1,33 @@
+{
+  "title": "Öffentlicher Fall: 2-jähriger Junge mit Pierre-Robin-Sequenz, Katarakt und Kleinwuchs (Phenopacket Store)",
+  "phenopacket": "PMID_28841907_boy.json",
+  "background": "backgrounds/PMID_28841907_boy.vcf",
+  "family_history": "Eltern gesund, nicht konsanguin. Keine Seh- oder Hörstörungen, Gelenkerkrankungen oder Spaltbildungen in der Familie bekannt.",
+  "clinical_text": "SYNTHETISCHES ZUWEISUNGSSCHREIBEN – verfasst aus den publizierten Befunden eines öffentlichen Falls (Phenopacket Store, PMID 28841907, Junge). Keine echten Patientendaten.\n\nSehr geehrte Kolleginnen und Kollegen,\n\nwir stellen Ihnen unseren 2-jährigen Patienten zur humangenetischen Abklärung vor.\n\nAnamnese: Bei Geburt bestand eine Pierre-Robin-Sequenz mit Mikrognathie und einer submukösen Gaumenspalte. Seit dem 2. Lebensjahr fällt eine Leukokorie auf, ophthalmologisch wurde ein Katarakt festgestellt. Die Sprachentwicklung ist verzögert, der Junge spricht mit 2 Jahren kaum Wörter.\n\nWachstum und Skelett: Die Körperlänge liegt bei −2,6 SD (Kleinwuchs). Radiologisch zeigen sich eine verdickte Schädelkalotte und eine verzögerte Ossifikation der Femurköpfe. Die Ellenbogenflexion ist eingeschränkt. Keine Gelenküberbeweglichkeit, keine Gelenkschmerzen.\n\nGesicht und Kopf: Hypertelorismus, Exophthalmus (Proptosis), tief angesetzte Ohren, eingesunkene Nasenwurzel und nach vorn gerichtete Nasenlöcher (anteverted nares). Die Mittelgesichtsregion ist zurückversetzt (Mittelgesichtshypoplasie, Midface retrusion).\n\nWeitere Befunde: Der Muskeltonus ist normal, keine muskuläre Hypotonie. Kardiologisch kein Mitralklappenprolaps.\n\nFragestellung: Wir bitten um Einordnung des Krankheitsbildes und gegebenenfalls molekulargenetische Diagnostik. Eine Exomsequenzierung wurde bereits veranlasst; die Rohdaten (VCF) liegen bei.\n\nMit freundlichen kollegialen Grüßen",
+  "letter_notes": "All 20 phenopacket terms (16 observed, 4 excluded) appear in the letter. Short stature is HPO's more than 2 SD below the mean; the letter says −2,6 SD. The phenopacket has no feeding or hearing terms, so none are mentioned. 'Normal muscle tone' is how the excluded hypotonia is written. Synthetic family history. Difficulty: medium. Offline phenotype ranking with the observed terms over the case's 91 genes (HPO annotations of 1 Dec 2026): COL2A1 ranks 1, score 3.15, next PRKAR1A 2.38 (margin 0.77).",
+  "letter_terms": {
+    "HP:0002684": "verdickte Schädelkalotte",
+    "HP:0008829": "Ossifikation der Femurköpfe",
+    "HP:0006376": "Ellenbogenflexion ist eingeschränkt",
+    "HP:0004322": "Kleinwuchs",
+    "HP:0001634": "kein Mitralklappenprolaps",
+    "HP:0000369": "tief angesetzte Ohren",
+    "HP:0000520": "Exophthalmus",
+    "HP:0000316": "Hypertelorismus",
+    "HP:0000518": "Katarakt",
+    "HP:0000555": "Leukokorie",
+    "HP:0000201": "Pierre-Robin-Sequenz",
+    "HP:0000463": "nach vorn gerichtete Nasenlöcher",
+    "HP:0005280": "eingesunkene Nasenwurzel",
+    "HP:0011800": "Mittelgesichtshypoplasie",
+    "HP:0000347": "Mikrognathie",
+    "HP:5201016": "submukösen Gaumenspalte",
+    "HP:0000750": "Sprachentwicklung ist verzögert",
+    "HP:0001382": "keine Gelenküberbeweglichkeit",
+    "HP:0002829": "keine Gelenkschmerzen",
+    "HP:0001252": "keine muskuläre Hypotonie"
+  },
+  "published": "2017",
+  "difficulty": "medium",
+  "held_out": false
+}
