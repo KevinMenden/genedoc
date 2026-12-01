@@ -126,9 +126,18 @@ def tx() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+# Columns added after the first schema; added in place to existing databases.
+MIGRATIONS = [
+    ("reports", "agent_sections", "TEXT"),  # the agent's last draft, so the doctor can restore it
+]
+
+
 def init_db() -> None:
     with tx() as conn:
         conn.executescript(SCHEMA)
+        for table, column, decl in MIGRATIONS:
+            if column not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
 
 
 def row_to_dict(row: sqlite3.Row | None, json_fields: tuple[str, ...] = ()) -> dict[str, Any] | None:

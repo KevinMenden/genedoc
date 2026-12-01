@@ -30,7 +30,7 @@ const ACMG_DE: Record<string, string> = {
 
 export function AcmgBadge({ cls, points }: { cls: string; points?: number }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${ACMG_STYLE[cls] ?? "bg-slate-200"}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold ${ACMG_STYLE[cls] ?? "bg-slate-200"}`}>
       {ACMG_DE[cls] ?? cls}
       {points !== undefined && <span className="font-normal opacity-80">{points} P</span>}
     </span>
@@ -64,3 +64,48 @@ export function Button({ children, variant = "default", ...props }: React.Button
     </button>
   );
 }
+
+const ext = { target: "_blank", rel: "noreferrer", className: "text-indigo-600 hover:underline" } as const;
+
+/** Plain text with "PMID:12345" / "PMID 12345" turned into PubMed links. */
+export function WithPmids({ text }: { text: string }) {
+  const parts = text.split(/(PMID:?\s?\d{5,9})/g);
+  return <>{parts.map((p, i) => {
+    const m = p.match(/^PMID:?\s?(\d{5,9})$/);
+    return m ? <PmidLink key={i} pmid={m[1]} /> : p;
+  })}</>;
+}
+
+/** Markdown source with PMIDs turned into Markdown links, for react-markdown. */
+export function linkPmidsMd(md: string) {
+  return md.replace(/\[?PMID:?\s?(\d{5,9})\]?/g, (_m, id) => `[PMID:${id}](https://pubmed.ncbi.nlm.nih.gov/${id}/)`);
+}
+
+export function GeneLinks({ gene }: { gene: string }) {
+  const g = encodeURIComponent(gene);
+  return (
+    <span className="inline-flex gap-1.5 text-[10px]">
+      <a {...ext} href={`https://www.omim.org/search?search=${g}`} title={`OMIM: ${gene}`}>OMIM</a>
+      <a {...ext} href={`https://www.ncbi.nlm.nih.gov/clinvar/?term=${g}%5Bgene%5D`} title={`ClinVar: ${gene}`}>ClinVar</a>
+      <a {...ext} href={`https://gnomad.broadinstitute.org/gene/${g}?dataset=gnomad_r4`} title={`gnomAD: ${gene}`}>gnomAD</a>
+    </span>
+  );
+}
+
+/** Links for one variant: gnomAD by chrom-pos-ref-alt (GRCh38), ClinVar by HGVS. */
+export function VariantLinks({ variantId, hgvsc }: { variantId: string; hgvsc?: string }) {
+  return (
+    <span className="inline-flex gap-1.5 text-[10px]">
+      <a {...ext} href={`https://gnomad.broadinstitute.org/variant/${variantId}?dataset=gnomad_r4`}>gnomAD</a>
+      {hgvsc && <a {...ext} href={`https://www.ncbi.nlm.nih.gov/clinvar/?term=${encodeURIComponent(hgvsc)}`}>ClinVar</a>}
+    </span>
+  );
+}
+
+export const STRENGTH_DE: Record<string, string> = {
+  StandAlone: "eigenständig",
+  VeryStrong: "sehr stark",
+  Strong: "stark",
+  Moderate: "mittel",
+  Supporting: "unterstützend",
+};

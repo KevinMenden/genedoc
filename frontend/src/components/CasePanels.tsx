@@ -64,19 +64,37 @@ function HpoChip({ t, caseId, onChanged }: { t: HpoTerm; caseId: string; onChang
     await fn();
     onChanged();
   };
-  const color = t.status === "confirmed" ? (t.excluded ? "border-slate-300 bg-slate-100 line-through" : "border-emerald-300 bg-emerald-50") : "border-amber-300 bg-amber-50";
+  const proposed = t.status === "proposed";
+  const tone = proposed ? "border-amber-300 bg-amber-50" : t.excluded ? "border-slate-200 bg-slate-50" : "border-emerald-300 bg-emerald-50";
   return (
-    <li className={`rounded-md border px-2 py-1 text-xs ${color}`} title={t.evidence ?? ""}>
+    <li className={`rounded-md border px-2 py-1 text-xs ${tone}`}>
       <div className="flex items-center gap-1">
+        {proposed && !!t.excluded && <span className="rounded bg-slate-200 px-1 text-[10px] text-slate-600">verneint</span>}
+        <span className={`font-medium ${t.excluded ? "text-slate-600" : ""}`}>{t.label_de ?? t.label}</span>
         <span className="font-mono text-[10px] text-slate-400">{t.hpo_id}</span>
-        <span className="font-medium">{t.label_de ?? t.label}</span>
-        <span className="ml-auto flex gap-1">
-          {t.status === "proposed" && <Button variant="primary" onClick={() => act(() => api.setHpo(caseId, t.hpo_id, "confirmed", !!t.excluded))}>✓</Button>}
-          <Button variant="ghost" onClick={() => act(() => api.removeHpo(caseId, t.hpo_id))}>✕</Button>
+        <span className="ml-auto flex items-center gap-1">
+          {proposed ? (
+            <Button variant="primary" title="bestätigen" onClick={() => act(() => api.setHpo(caseId, t.hpo_id, "confirmed"))}>✓</Button>
+          ) : (
+            <span className="text-[10px] text-emerald-700" title={t.source === "doctor" ? "von dir bestätigt oder ergänzt" : undefined}>
+              ✓ {t.source === "doctor" ? "bestätigt" : "übernommen"}
+            </span>
+          )}
+          <Button variant="ghost" title="entfernen" onClick={() => act(() => api.removeHpo(caseId, t.hpo_id))}>✕</Button>
         </span>
       </div>
       {t.evidence && <div className="mt-0.5 italic text-slate-500">„{t.evidence}“</div>}
     </li>
+  );
+}
+
+function HpoGroup({ title, tone, terms, caseId, onChanged }: { title: string; tone: string; terms: HpoTerm[]; caseId: string; onChanged: () => void }) {
+  if (!terms.length) return null;
+  return (
+    <div className="mb-2">
+      <h3 className={`mb-1 text-[11px] font-semibold ${tone}`}>{title} ({terms.length})</h3>
+      <ul className="space-y-1">{terms.map((t) => <HpoChip key={t.hpo_id} t={t} caseId={caseId} onChanged={onChanged} />)}</ul>
+    </div>
   );
 }
 
@@ -97,7 +115,7 @@ export function PhenotypePanel({ caseId, terms, onChanged }: { caseId: string; t
     <Panel
       title={`Phänotyp (${confirmed.length} bestätigt)`}
       actions={proposed.length > 0 && (
-        <Button variant="primary" onClick={async () => { await Promise.all(proposed.map((t) => api.setHpo(caseId, t.hpo_id, "confirmed", !!t.excluded))); onChanged(); }}>
+        <Button variant="primary" onClick={async () => { await Promise.all(proposed.map((t) => api.setHpo(caseId, t.hpo_id, "confirmed"))); onChanged(); }}>
           Alle {proposed.length} bestätigen
         </Button>
       )}
@@ -118,9 +136,10 @@ export function PhenotypePanel({ caseId, terms, onChanged }: { caseId: string; t
           </ul>
         )}
       </div>
-      {proposed.length > 0 && <h3 className="mb-1 text-[11px] font-semibold text-amber-700">Vorgeschlagen vom Agenten</h3>}
-      <ul className="mb-2 space-y-1">{proposed.map((t) => <HpoChip key={t.hpo_id} t={t} caseId={caseId} onChanged={onChanged} />)}</ul>
-      <ul className="space-y-1">{confirmed.map((t) => <HpoChip key={t.hpo_id} t={t} caseId={caseId} onChanged={onChanged} />)}</ul>
+      <HpoGroup title="Vorschläge des Agenten, noch zu bestätigen" tone="text-amber-700" terms={proposed} caseId={caseId} onChanged={onChanged} />
+      <HpoGroup title="Vorhanden" tone="text-emerald-700" terms={confirmed.filter((t) => !t.excluded)} caseId={caseId} onChanged={onChanged} />
+      <HpoGroup title="Ausdrücklich verneint" tone="text-slate-500" terms={confirmed.filter((t) => t.excluded)} caseId={caseId} onChanged={onChanged} />
+      {!terms.length && <p className="text-xs text-slate-400">Noch keine HPO-Terme. Starte Schritt 1 oder suche oben.</p>}
     </Panel>
   );
 }

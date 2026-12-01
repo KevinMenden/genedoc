@@ -163,22 +163,31 @@ DEFAULT_SECTIONS = [
 
 
 def get_report(case_id: str) -> dict[str, Any]:
+    """The report as last saved, plus `agent_sections`: the agent's last draft (for "restore")."""
     with db.tx() as c:
-        r = db.row_to_dict(c.execute("SELECT * FROM reports WHERE case_id=?", (case_id,)).fetchone(), ("sections",))
+        r = db.row_to_dict(c.execute("SELECT * FROM reports WHERE case_id=?", (case_id,)).fetchone(),
+                           ("sections", "agent_sections"))
     if r:
+        r["agent_sections"] = r.get("agent_sections") or []
         return r
-    return {"case_id": case_id, "author": "none", "updated_at": None,
+    return {"case_id": case_id, "author": "none", "updated_at": None, "agent_sections": [],
             "sections": [{"key": k, "title": t, "content": ""} for k, t in DEFAULT_SECTIONS]}
 
 
 def save_report(case_id: str, sections: list[dict[str, Any]], author: str) -> None:
+    """Save all sections. The audit entry lists the sections whose text changed. Agent saves also become the
+    draft the doctor can restore."""
+    before = {s["key"]: s["content"] for s in get_report(case_id)["sections"]}
+    changed = [s["key"] for s in sections if before.get(s["key"], "") != s["content"]]
+    sections_json = json.dumps(sections, ensure_ascii=False)
     with db.tx() as c:
         c.execute(
-            "INSERT INTO reports (case_id,sections,author,updated_at) VALUES (?,?,?,?) "
-            "ON CONFLICT(case_id) DO UPDATE SET sections=excluded.sections, author=excluded.author, updated_at=excluded.updated_at",
-            (case_id, json.dumps(sections, ensure_ascii=False), author, db.now()),
+            "INSERT INTO reports (case_id,sections,author,updated_at,agent_sections) VALUES (?,?,?,?,?) "
+            "ON CONFLICT(case_id) DO UPDATE SET sections=excluded.sections, author=excluded.author, "
+            "updated_at=excluded.updated_at, agent_sections=COALESCE(excluded.agent_sections, reports.agent_sections)",
+            (case_id, sections_json, author, db.now(), sections_json if author == "agent" else None),
         )
-    db.audit(case_id, author, "report_saved", {"sections": [s["key"] for s in sections]})
+    db.audit(case_id, author, "report_saved", {"changed_sections": changed})
 
 
 # ---------- runs ----------

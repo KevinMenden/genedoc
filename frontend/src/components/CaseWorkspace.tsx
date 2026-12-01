@@ -4,6 +4,7 @@ import { CopilotChat, CopilotKitProvider, HttpAgent } from "@copilotkit/react-co
 import { api } from "../lib/api";
 import { TASKS } from "../lib/tasks";
 import { AGENT_ID, useCase } from "../lib/useCase";
+import { TOOL_LABELS, useRunStatus } from "../lib/runStatus";
 import { AgentRenderers } from "./AgentRenderers";
 import { ClinicalPanel, PhenotypePanel } from "./CasePanels";
 import { CandidatesPanel, ReportPanel, VariantsPanel } from "./ResultPanels";
@@ -43,16 +44,8 @@ function Workspace({ caseId }: { caseId: string }) {
       </aside>
 
       <main className="flex min-h-0 flex-col border-r border-slate-200 bg-white">
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 px-3 py-2">
-          {TASKS.map((t) => (
-            <button key={t.key} disabled={isRunning} onClick={() => ask(t.prompt)}
-              className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-40">
-              {t.label}
-            </button>
-          ))}
-          {isRunning && <span className="self-center text-xs text-slate-400 animate-pulse">Agent arbeitet …</span>}
-        </div>
-        <AgentRenderers caseId={caseId} onStateChanged={refresh} />
+        <StepBar isRunning={isRunning} ask={ask} />
+        <AgentRenderers caseId={caseId} terms={state.hpo_terms} onStateChanged={refresh} />
         <div className="min-h-0 flex-1">
           <CopilotChat agentId={AGENT_ID} threadId={caseId} labels={{ chatInputPlaceholder: "Frage zum Fall, z. B. „Passt die Vererbung zum Stammbaum?“" }} />
         </div>
@@ -70,9 +63,54 @@ function Workspace({ caseId }: { caseId: string }) {
         <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50">
           {tab === "candidates" && <CandidatesPanel caseId={caseId} candidates={state.candidates} onChanged={refresh} />}
           {tab === "variants" && <VariantsPanel caseId={caseId} version={state.version} />}
-          {tab === "report" && <ReportPanel caseId={caseId} sections={state.report} onChanged={refresh} />}
+          {tab === "report" && <ReportPanel caseId={caseId} sections={state.report} version={state.version} onChanged={refresh} />}
         </div>
       </section>
     </div>
   );
+}
+
+/** Step buttons and one status line: which step runs, which tool the agent is calling, or that it waits for you. */
+function StepBar({ isRunning, ask }: { isRunning: boolean; ask: (prompt: string, step: string) => void }) {
+  const run = useRunStatus();
+  const busy = isRunning || run.running;
+  const blocked = busy || !!run.waitingFor;
+  const stepLabel = TASKS.find((t) => t.key === run.step)?.label ?? "Chat-Anfrage";
+  return (
+    <div className="border-b border-slate-200 px-3 py-2">
+      <div className="flex flex-wrap gap-2">
+        {TASKS.map((t) => (
+          <button key={t.key} disabled={blocked} onClick={() => ask(t.prompt, t.key)}
+            title={run.waitingFor ? `Erst: ${run.waitingFor}` : busy ? "Der Agent arbeitet noch" : undefined}
+            className={`rounded-md px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40 ${
+              run.step === t.key && (busy || run.waitingFor) ? "bg-indigo-800 ring-2 ring-indigo-300" : "bg-indigo-600 hover:bg-indigo-500"}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {run.waitingFor ? (
+        <p role="status" className="mt-2 flex items-center gap-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-900">
+          <span className="h-2 w-2 rounded-full bg-amber-500" />
+          <b>Wartet auf dich:</b> {run.waitingFor} (im Chat unten)
+        </p>
+      ) : busy ? (
+        <p role="status" className="mt-2 flex items-center gap-2 rounded bg-indigo-50 px-2 py-1 text-xs text-indigo-900">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-indigo-500" />
+          <b>{stepLabel}</b> läuft
+          {run.tool && <span className="text-indigo-700">· {TOOL_LABELS[run.tool] ?? run.tool} …</span>}
+          <Elapsed since={run.startedAt} />
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Elapsed({ since }: { since: number | null }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  if (!since) return null;
+  return <span className="ml-auto font-mono text-indigo-400">{Math.max(0, Math.round((now - since) / 1000))} s</span>;
 }
