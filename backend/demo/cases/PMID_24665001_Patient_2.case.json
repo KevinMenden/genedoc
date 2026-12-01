@@ -1,0 +1,33 @@
+{
+  "title": "Öffentlicher Fall: 17-jährige Patientin mit Aortenwurzelaneurysma, Lipodystrophie und Marfanoidem Habitus (Phenopacket Store)",
+  "phenopacket": "PMID_24665001_Patient_2.json",
+  "background": "backgrounds/PMID_24665001_Patient_2.vcf",
+  "family_history": "Eltern gesund und normalwüchsig, keine Aortenerkrankungen oder plötzlichen Todesfälle in der Familie bekannt.",
+  "clinical_text": "SYNTHETISCHES ZUWEISUNGSSCHREIBEN – verfasst aus den publizierten Befunden eines öffentlichen Falls (Phenopacket Store, PMID 24665001, Patientin 2). Keine echten Patientendaten.\n\nSehr geehrte Kolleginnen und Kollegen,\n\nwir überweisen Ihnen unsere 17-jährige Patientin zur humangenetischen Abklärung bei Verdacht auf eine Bindegewebserkrankung.\n\nAnamnese: Auffällig ist seit dem Säuglingsalter ein ausgeprägter generalisierter Verlust des Unterhautfettgewebes (generalisierte Lipodystrophie) mit deutlich vermindertem subkutanem Fettgewebe am gesamten Körper. Das Gesicht wirkt progeroid, ältlich. Es besteht eine hochgradige Myopie von −8,5 Dioptrien. Eine Linsenluxation (Ectopia lentis) wurde augenärztlich ausgeschlossen.\n\nKörperlicher Befund: Schlanke, aber nicht hochwüchsige Patientin (kein Hochwuchs, Körpergröße im Normbereich), das Verhältnis von Oberkörper- zu Unterkörpersegment ist mit 0,82 vermindert. Retrognathie, Exophthalmus (Proptosis). Der Gaumen ist nicht hoch, die Ohren sind normal angesetzt. Thorax mit Trichterbrust (Pectus excavatum), Spinnenfingrigkeit (Arachnodaktylie), Plattfüße (Pes planus) und Skoliose; eine Kyphose besteht nicht. Keine Gelenkkontrakturen im Sinne einer Arthrogryposis. Keine auffällige Neigung zu Blutergüssen.\n\nKardiologie: Mitralklappenprolaps und ein Aortenwurzelaneurysma (Sinus Valsalvae), das engmaschig kontrolliert wird.\n\nFragestellung: Wir bitten um Einordnung des Krankheitsbildes und gegebenenfalls molekulargenetische Diagnostik. Eine Exomsequenzierung wurde bereits veranlasst; die Rohdaten (VCF) liegen bei.\n\nMit freundlichen kollegialen Grüßen",
+  "letter_notes": "All 20 phenopacket terms (13 observed, 7 excluded) appear in the letter. Hard case on purpose: neonatal progeroid fibrillinopathy with a C-terminal FBN1 splice variant looks different from classic Marfan, and the sibling genes TGFBR1, TGFBR2, SMAD3, TGFB2, TGFB3 and ZNF469 were removed from the decoys so that no decoy offers an equally good phenotype match. Numbers: high myopia is HPO's more than −6 dpt, the letter gives −8,5 dpt; the segment ratio 0,82 stands for 'reduced upper to lower segment ratio' (a ratio below about 0,85 is the usual cut-off in adults). The phenopacket marks tall stature as excluded, so the letter says height is normal; the 'slim' wording does not claim any measurement. Family history is synthetic. Difficulty: easy. Offline phenotype ranking with the observed terms over the case's 91 genes (HPO annotations of 1 Dec 2026): FBN1 ranks 1, score 4.66, next DBR1 2.59 (margin 2.07).",
+  "letter_terms": {
+    "HP:0000278": "Retrognathie",
+    "HP:0000218": "Gaumen ist nicht hoch",
+    "HP:0000369": "normal angesetzt",
+    "HP:0011003": "hochgradige Myopie",
+    "HP:0001083": "Linsenluxation",
+    "HP:0000520": "Exophthalmus",
+    "HP:0000098": "kein Hochwuchs",
+    "HP:0009064": "generalisierte Lipodystrophie",
+    "HP:0000767": "Trichterbrust",
+    "HP:0001166": "Arachnodaktylie",
+    "HP:0012773": "Verhältnis von Oberkörper- zu Unterkörpersegment ist mit 0,82 vermindert",
+    "HP:0002804": "Arthrogryposis",
+    "HP:0001763": "Plattfüße",
+    "HP:0003758": "vermindertem subkutanem Fettgewebe",
+    "HP:0005328": "progeroid",
+    "HP:0000978": "Blutergüssen",
+    "HP:0001634": "Mitralklappenprolaps",
+    "HP:0002616": "Aortenwurzelaneurysma",
+    "HP:0002650": "Skoliose",
+    "HP:0002808": "Kyphose besteht nicht"
+  },
+  "published": "2014",
+  "difficulty": "easy",
+  "held_out": false
+}

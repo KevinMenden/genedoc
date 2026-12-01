@@ -108,7 +108,9 @@ def main() -> None:
     seed_demo()
     if args.cmd == "list":
         for c in cases.list_cases():
-            print(f"{c['id']}  {c['n_variants']:>4} var  {c['n_hpo']:>3} hpo  {c['source']:<40} {c['title'][:60]}")
+            truth = (cases.get_case(c["id"]) or {}).get("ground_truth") or {}
+            flags = " ".join(f for f in (truth.get("difficulty"), "held-out" if truth.get("held_out") else None) if f)
+            print(f"{c['id']}  {c['n_variants']:>4} var  {c['n_hpo']:>3} hpo  {c['source']:<52} {flags:<14} {c['title'][:50]}")
     elif args.cmd == "run":
         totals = asyncio.run(run_case(args.case_id, args.steps, verbose=not args.quiet))
         print("\n=== usage ===\n" + json.dumps(totals, indent=2))

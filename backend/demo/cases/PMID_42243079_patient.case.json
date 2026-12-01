@@ -1,0 +1,29 @@
+{
+  "title": "Öffentlicher Fall: 3-jähriger Junge mit weiten Fontanellen, Kleinwuchs und verkürzten Schlüsselbeinen (Phenopacket Store)",
+  "phenopacket": "PMID_42243079_patient.json",
+  "background": "backgrounds/PMID_42243079_patient.vcf",
+  "family_history": "Eltern gesund, nicht konsanguin, Körpergröße im Normbereich. Keine ähnlichen Erkrankungen in der Familie bekannt.",
+  "clinical_text": "SYNTHETISCHES ZUWEISUNGSSCHREIBEN – verfasst aus den publizierten Befunden eines öffentlichen Falls (Phenopacket Store, PMID 42243079, Patient). Keine echten Patientendaten.\n\nSehr geehrte Kolleginnen und Kollegen,\n\nwir überweisen Ihnen unseren 3 Jahre und 9 Monate alten Patienten zur humangenetischen Abklärung.\n\nAnamnese: Seit der 3. Lebenswoche fallen eine weite vordere Fontanelle, eine große hintere Fontanelle und eine weit offene Sagittalnaht auf. Wegen der Laborbefunde (erniedrigte alkalische Phosphatase) wurde zunächst an eine Hypophosphatasie gedacht. Zusätzlich traten Purpura auf. Die psychomotorische Entwicklung ist altersgerecht, es besteht keine globale Entwicklungsverzögerung und keine Intelligenzminderung. Ein Hydrozephalus liegt nicht vor.\n\nWachstum und Skelett: Leichter Kleinwuchs mit −2,5 SD. Radiologisch zeigen sich verkürzte Schlüsselbeine, ein schmaler Thorax und verkürzte Endglieder der Finger.\n\nGesicht: Hypertelorismus.\n\nLabor und Zähne: Alkalische Phosphatase erniedrigt, Calcium im Normbereich (keine Hypokalzämie). Das Milchgebiss ist vollständig angelegt, es besteht keine Zahnagenesie. Das Gehör ist normal, keine Schwerhörigkeit.\n\nFragestellung: Wir bitten um Einordnung des Krankheitsbildes und gegebenenfalls molekulargenetische Diagnostik. Eine Exomsequenzierung wurde bereits veranlasst; die Rohdaten (VCF) liegen bei.\n\nMit freundlichen kollegialen Grüßen",
+  "letter_notes": "All 16 phenopacket terms (10 observed, 6 excluded) appear in the letter. Mild short stature is HPO's 'more than −2 SD but not more than −3 SD', and the letter says −2,5 SD. Normal calcium is how the excluded hypocalcemia is written. The phenopacket marks 'Decreased circulating alkaline phosphatase activity' as observed, matching the paper's hypophosphatasia work-up. Dominant, de novo in the paper; the letter gives a synthetic, unremarkable family history. The causal variant is a canonical splice-donor variant. Difficulty: hard. Offline phenotype ranking with the observed terms over the case's 91 genes (HPO annotations of 1 Dec 2026): RUNX2 ranks 1, score 3.21, next FBN1 3.17 (margin 0.03).",
+  "letter_terms": {
+    "HP:0009804": "keine Zahnagenesie",
+    "HP:0000260": "weite vordere Fontanelle",
+    "HP:0004491": "große hintere Fontanelle",
+    "HP:0005476": "weit offene Sagittalnaht",
+    "HP:0000979": "Purpura",
+    "HP:0000316": "Hypertelorismus",
+    "HP:0003282": "erniedrigte alkalische Phosphatase",
+    "HP:0002901": "keine Hypokalzämie",
+    "HP:0000365": "keine Schwerhörigkeit",
+    "HP:0001249": "keine Intelligenzminderung",
+    "HP:0001263": "keine globale Entwicklungsverzögerung",
+    "HP:0000238": "Hydrozephalus",
+    "HP:0009882": "verkürzte Endglieder der Finger",
+    "HP:0003502": "Leichter Kleinwuchs mit −2,5 SD",
+    "HP:0000894": "verkürzte Schlüsselbeine",
+    "HP:0000774": "schmaler Thorax"
+  },
+  "published": "2026-06",
+  "difficulty": "hard",
+  "held_out": true
+}

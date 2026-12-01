@@ -1,0 +1,28 @@
+{
+  "title": "Öffentlicher Fall: 3-jähriges Mädchen mit Entwicklungsrückschritt und stereotypen Handbewegungen (Phenopacket Store)",
+  "phenopacket": "PMID_21300488_girl_II_4.json",
+  "background": "backgrounds/PMID_21300488_girl_II_4.vcf",
+  "family_history": "Eltern gesund, nicht konsanguin. Keine ähnlichen Erkrankungen in der Familie bekannt.",
+  "clinical_text": "SYNTHETISCHES ZUWEISUNGSSCHREIBEN – verfasst aus den publizierten Befunden eines öffentlichen Falls (Phenopacket Store, PMID 21300488, Mädchen II-4). Keine echten Patientendaten.\n\nSehr geehrte Kolleginnen und Kollegen,\n\nwir stellen Ihnen unsere 3-jährige Patientin zur humangenetischen Abklärung vor.\n\nAnamnese: Die Entwicklung verlief zunächst unauffällig. Im Alter von 1 Jahr und 4 Monaten kam es zu einem Entwicklungsrückschritt (Regression) mit Verlust bereits erworbener Fähigkeiten, danach stagniert die Entwicklung. Es besteht eine schwere Intelligenzminderung. Das Wachstum ist verzögert, der Kopfumfang war bei Geburt normal und fällt inzwischen auf −2,8 SD ab (sekundäre Mikrozephalie).\n\nVerhalten: Reduzierter Blickkontakt. Es treten stereotype Handbewegungen in Form von wiederholtem Händeflattern auf, außerdem Zähneknirschen (Bruxismus), ständiges Zum-Mund-Führen von Gegenständen (Hyperoralität) sowie unmotiviertes Lachen und unmotiviertes Weinen ohne erkennbaren Anlass.\n\nKörperlicher Befund: Gesteigerter Muskeltonus (Hypertonie), Atrophie der Skelettmuskulatur, Skoliose und Obstipation. Epileptische Anfälle sind bisher nicht aufgetreten, das EEG war ohne Anfallsmuster.\n\nFragestellung: Wir bitten um Einordnung des Krankheitsbildes und gegebenenfalls molekulargenetische Diagnostik. Eine Exomsequenzierung wurde bereits veranlasst; die Rohdaten (VCF) liegen bei.\n\nMit freundlichen kollegialen Grüßen",
+  "letter_notes": "All 15 phenopacket terms (14 observed, 1 excluded: seizures) appear in the letter. Secondary microcephaly is defined by HPO as head circumference more than 2 SD below the mean; the letter says −2,8 SD. Severe intellectual disability (IQ 20-34 in HPO) is written without a number. The phenopacket's hand stereotypy is 'recurrent hand flapping', not hand wringing, so the letter says 'Händeflattern'. The causal variant is a heterozygous frameshift on the X chromosome (female, X-linked dominant). Synthetic family history. Difficulty: easy. Offline phenotype ranking with the observed terms over the case's 91 genes (HPO annotations of 1 Dec 2026): MECP2 ranks 1, score 3.69, next INPP4A 2.74 (margin 0.95).",
+  "letter_terms": {
+    "HP:0005484": "sekundäre Mikrozephalie",
+    "HP:0001510": "Das Wachstum ist verzögert",
+    "HP:0002650": "Skoliose",
+    "HP:0001276": "Hypertonie",
+    "HP:0003202": "Atrophie der Skelettmuskulatur",
+    "HP:0002019": "Obstipation",
+    "HP:0001250": "Epileptische Anfälle sind bisher nicht aufgetreten",
+    "HP:0010864": "schwere Intelligenzminderung",
+    "HP:0003763": "Bruxismus",
+    "HP:0000817": "Reduzierter Blickkontakt",
+    "HP:0000748": "unmotiviertes Lachen",
+    "HP:0100023": "Händeflattern",
+    "HP:0030215": "unmotiviertes Weinen",
+    "HP:0000710": "Hyperoralität",
+    "HP:0002376": "Entwicklungsrückschritt"
+  },
+  "published": "2011",
+  "difficulty": "easy",
+  "held_out": false
+}

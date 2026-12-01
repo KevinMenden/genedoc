@@ -192,6 +192,53 @@ Offline check (`tests/test_mvp_flow.py`, scripted model, mocked VEP and gnomAD):
 confirmed, KMT2D ranks first by phenotype among all 91 variants, the ACMG calculator gives *Pathogenic* for
 PVS1 + PM2_Supporting + PP4, and the report sections are written.
 
+### Test corpus (M2)
+
+`backend/demo/cases/` holds 15 public cases: the Kabuki case above plus 14 more from Phenopacket Store (commit
+`da874c8` of 1 Dec 2026, BSD 3-Clause, licence file kept in the folder). Each case has the same parts as the first one:
+`*.json` (the phenopacket), `*.case.json` (German letter, family history, metadata) and its own background VCF
+`backgrounds/*.vcf` (90 decoys from `scripts/build_decoy_background.py`, one seed per case, the causal gene and,
+for look-alike pairs such as FBN1 and TGFBR2, its sibling genes left out).
+
+| Case | Disease | Gene | Genotype | Observed / excluded terms | Difficulty | Held out |
+|---|---|---|---|---|---|---|
+| PMID_17661815_Patient_B_III_3 | CHARGE syndrome | CHD7 | het | 12 / 7 | medium | |
+| PMID_19875893_2_year_old_Polish_girl | Loeys-Dietz syndrome 2 | TGFBR2 | het | 15 / 10 | hard | |
+| PMID_21300488_girl_II_4 | Rett syndrome | MECP2 | het (X) | 14 / 1 | easy | |
+| PMID_24665001_Patient_2 | Progeroid fibrillinopathy (Marfan lipodystrophy) | FBN1 | het | 13 / 7 | easy | |
+| PMID_25142838_P2 | Kabuki syndrome 1 | KMT2D | het | 12 / 12 | easy | |
+| PMID_28074573_ST1 | Noonan syndrome 1 | PTPN11 | het | 13 / 10 | easy | |
+| PMID_28841907_boy | Stickler syndrome 1 | COL2A1 | het | 16 / 4 | medium | |
+| PMID_30246735_newborn | Cornelia de Lange syndrome 1 | NIPBL | het | 13 / 9 | medium | |
+| PMID_35190816_STX_20887364_Subject_1655 | Developmental and epileptic encephalopathy 4 | STXBP1 | het | 8 / 0 | hard | |
+| PMID_39641471_P3_USA | Ehlers-Danlos, dermatosparaxis type | ADAMTS2 | hom | 17 / 8 | easy | |
+| PMID_41694855_Case_presentation | Gaucher disease type III | GBA1 | hom | 9 / 1 | hard | 2026-01 |
+| PMID_41757399_Case_Presentation | Wiskott-Aldrich syndrome | WAS | hemi (X) | 23 / 4 | easy | 2026-02 |
+| PMID_42243079_patient | Cleidocranial dysplasia | RUNX2 | het | 10 / 6 | hard | 2026-06 |
+| PMID_42824340_Case_presentation | Ataxia-telangiectasia | ATM | hom | 19 / 6 | hard | 2026-09 |
+| PMID_43081268_Case_History | Fanconi anemia D2 | FANCD2 | hom | 19 / 6 | hard | 2026-11 |
+
+- **Difficulty** comes from the offline phenotype ranking with the published observed HPO terms over the 91 genes
+  of the VCF: *easy* is rank 1 with a score margin of at least 0.9 over the next gene, *medium* rank 1 with a margin
+  of 0.3 to 0.9, *hard* a margin below 0.3 or not rank 1. STXBP1 is the one case that is not first (rank 3 behind
+  PIGA and SCN2A, a realistic outcome for a non-specific epilepsy phenotype). The numbers are in each case's
+  `letter_notes`; they use the HPO annotations of 1 Dec 2026 and can move with new HPO releases.
+- **Held out** means the paper appeared in 2026, after the training data of the models tested so far. The cutoff of
+  a given model is not known exactly; `published` in each case file allows a different split later.
+- **Letters** are written by hand from the phenopacket only. Every observed and every excluded term has an entry in
+  the case's `letter_terms` (HPO id to the German phrase in the letter), and `tests/test_corpus.py` checks that the
+  phrases occur, that the excluded ones are negated, and that no term is missing. Numeric values follow the HPO
+  definitions (for example −2,6 SD for *Short stature*, below −2 SD; −2,5 SD for *Mild short stature*; high myopia
+  beyond −6 dpt). Where the paper and the phenopacket disagree (ATM: IgM), the letter follows the phenopacket. Family
+  history is synthetic unless the paper says otherwise; `letter_notes` lists the choices per case.
+- **Tests:** `tests/test_corpus.py` (letters, files, offline phenotype ranking: rank 1 unless hard, hard cases in the top
+  5) and `tests/test_mvp_flow.py` (the offline scripted run from letter to report for every case, mocked VEP and gnomAD).
+- **Adding a case:** copy the phenopacket into `backend/demo/cases/`, build its background with
+  `scripts/build_decoy_background.py PHENOPACKET_STORE HPO_REFERENCE backgrounds/ID.vcf --exclude GENE --seed N`,
+  write `ID.case.json` like the existing ones (`letter_terms`, `letter_notes`, `published`, `difficulty`,
+  `held_out`) and run the tests. Compound heterozygous cases are not in the corpus yet (the importer takes one
+  variant per case).
+
 ### Headless runner and scoring
 
 ```bash
@@ -211,7 +258,7 @@ sections were filled, plus tokens and run time.
 | # | Milestone | Work | Status |
 |---|---|---|---|
 | M1 | First real runs | Run the public case with the real model and the live public APIs; fix what the live APIs return differently; tune the prompt. | First run done with Haiku 5.5 via OpenRouter (KMT2D rank 1, Pathogenic); next, compare models. Needs a session with network access to the three APIs (the `genedoc` cloud environment allows them) and an Anthropic or OpenRouter API key, or a run on a local machine. |
-| M2 | Test corpus | Import more Phenopacket Store cases with generated German letters; realistic GIAB backgrounds; held-out set after the model's training cutoff. | Decoy builder and one case done. |
+| M2 | Test corpus | Import more Phenopacket Store cases with generated German letters; realistic GIAB backgrounds; held-out set after the model's training cutoff. | Done for 15 decoy-background cases (5 held out); GIAB backgrounds not tried. |
 | M3 | Evaluation harness | Run the headless runner over the corpus; aggregate top-1/3/10, HPO recall, ACMG agreement, cost. | Single-case runner and scoring done. |
 | M4 | Doctor sessions | 20–30 cases with the Humangenetiker; collect the real report structure; log edits and ratings. | Not started. |
 
