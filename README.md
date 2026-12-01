@@ -9,6 +9,7 @@ the German genetic report. Research prototype: public and synthetic data only, n
   [AG-UI](https://docs.ag-ui.com): streamed reasoning, tool calls as cards, live shared state, human in the loop.
 
 Architecture, MVP scope and milestones: [docs/ARCHITECTURE_AND_MVP.md](docs/ARCHITECTURE_AND_MVP.md).
+Step-by-step guide to run and test it yourself: [docs/RUNNING.md](docs/RUNNING.md).
 
 ## Quick start
 

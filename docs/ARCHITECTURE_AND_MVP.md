@@ -166,9 +166,13 @@ it now gets small parallel batches; gnomAD allows ~10 requests/min and 25 varian
 First real run (1 Dec 2026, `openrouter:anthropic/claude-haiku-5.5`, all three steps, live APIs): KMT2D
 p.Arg1252Ter at rank 1, ACMG class Pathogenic (PVS1, PM2_Supporting, PP4), all 6 report sections written,
 observed HPO recall 11/12 and precision 11/14, excluded-term recall 6/12. 18 model requests, 775k input tokens
-(707k from cache), 23k output, $0.027, 122 s. Notes for the test data: the letter names only 6 of the
-phenopacket's 12 excluded heart findings, so 6/12 is the ceiling; and the phenopacket's "Severe short stature"
-at −3.5 SD is "Moderately short stature" by HPO's definition, which is the term the agent picked.
+(707k from cache), 23k output, $0.027, 122 s. That run exposed two gaps in the test case, since fixed: the
+letter named only 6 of the phenopacket's 12 excluded heart findings, and it gave −3,5 SD for a phenopacket term
+(Severe short stature) that HPO defines as below −4 SD. The letter now names all 12 and says −4,5 SD (see
+`letter_notes` in the case file; the phenopacket itself is unchanged). Rerun on the fixed case: KMT2D rank 1,
+Pathogenic, 6/6 sections, observed recall 11/12 (this time "große Ohrläppchen" became Macrotia instead of Large
+earlobe), precision 11/14 (the extras are delayed walking and speech, both in the letter), excluded recall 12/12;
+$0.028, 129 s. One self-corrected tool validation retry (save_candidates).
 
 ### The first public case
 
