@@ -3,7 +3,10 @@
 services:
   backend:
     build: ./backend
-    env_file: .env
+    # API keys (ANTHROPIC_API_KEY / OPENROUTER_API_KEY) and GENEDOC_* settings come from .env.
+    env_file:
+      - path: .env
+        required: false
     environment:
       GENEDOC_DATA_DIR: /data
     volumes:

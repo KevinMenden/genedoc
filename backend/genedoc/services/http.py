@@ -48,6 +48,7 @@ async def request_json(
     headers: dict[str, str] | None = None,
     cache: bool = True,
     as_text: bool = False,
+    timeout: float | None = None,
 ) -> Any:
     key = json.dumps([method, url, params, json_body], sort_keys=True, default=str)
     path = _cache_path(key)
@@ -57,11 +58,19 @@ async def request_json(
     host = httpx.URL(url).host
     sem = _locks.setdefault(host, asyncio.Semaphore(HOST_LIMITS.get(host, 4)))
     async with sem:
-        for attempt in range(4):
-            resp = await client().request(method, url, params=params, json=json_body, headers=headers)
+        for attempt in range(5):
+            try:
+                resp = await client().request(method, url, params=params, json=json_body, headers=headers,
+                                              **({"timeout": httpx.Timeout(timeout, connect=15.0)} if timeout else {}))
+            except (httpx.TimeoutException, httpx.RemoteProtocolError):
+                if attempt == 4:
+                    raise
+                await asyncio.sleep(2.0 * (attempt + 1))
+                continue
             if resp.status_code in (429, 502, 503, 504):
-                wait = float(resp.headers.get("Retry-After", 1.5 * (attempt + 1)))
-                await asyncio.sleep(min(wait, 10))
+                # gnomAD's window is about a minute and sends no Retry-After: back off 2, 4, 8, 16 s.
+                wait = float(resp.headers.get("Retry-After", 2.0 ** (attempt + 1)))
+                await asyncio.sleep(min(wait, 20))
                 continue
             resp.raise_for_status()
             break

@@ -9,6 +9,7 @@ the German genetic report. Research prototype: public and synthetic data only, n
   [AG-UI](https://docs.ag-ui.com): streamed reasoning, tool calls as cards, live shared state, human in the loop.
 
 Architecture, MVP scope and milestones: [docs/ARCHITECTURE_AND_MVP.md](docs/ARCHITECTURE_AND_MVP.md).
+Step-by-step guide to run and test it yourself: [docs/RUNNING.md](docs/RUNNING.md).
 
 ## Quick start
 
@@ -17,27 +18,47 @@ Architecture, MVP scope and milestones: [docs/ARCHITECTURE_AND_MVP.md](docs/ARCH
 scripts/fetch_reference_data.sh
 
 # 2. Settings
-cp .env.example .env        # add ANTHROPIC_API_KEY, or set GENEDOC_MODEL=test to try the UI offline
+cp .env.example .env        # add ANTHROPIC_API_KEY or OPENROUTER_API_KEY, or set GENEDOC_MODEL=test to try the UI offline
 
 # 3a. Docker
 docker compose up --build   # UI on http://localhost:5173, API on http://localhost:8000/docs
 
 # 3b. Or run directly
-cd backend && uv venv && uv pip install -e ".[dev]"
+cd backend && uv sync   # also installs the dev group (pytest, respx)
 set -a; source ../.env; set +a
 GENEDOC_DATA_DIR=../data .venv/bin/uvicorn genedoc.main:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-A synthetic demo case (German referral letter, small VCF) is created on first start. Use the step buttons
+Two cases are created on first start: a synthetic cystic fibrosis demo and a public Kabuki syndrome case
+from Phenopacket Store with a German referral letter and 90 decoy variants. Use the step buttons
 *1 · Phänotyp erfassen*, *2 · Varianten analysieren*, *3 · Befund entwerfen*, or chat with the agent.
 Import cases from [Phenopacket Store](https://github.com/monarch-initiative/phenopacket-store) with the
 *Phenopacket* button: the causal variant is kept as ground truth and spiked into a background VCF.
 
+## Headless runs
+
+```bash
+cd backend
+python -m genedoc.cli list              # case ids
+python -m genedoc.cli run CASE_ID       # phenotype -> analyse -> report, then score against ground truth
+```
+
+The bundled public case (Kabuki syndrome, KMT2D, from Phenopacket Store) is the MVP reference case.
+
+To compare models, set `OPENROUTER_API_KEY` and pick one per run; the usage summary includes OpenRouter's billed cost:
+
+```bash
+GENEDOC_MODEL=openrouter:anthropic/claude-opus-5.5 python -m genedoc.cli run CASE_ID
+GENEDOC_MODEL=openrouter:google/gemini-3.8-flash   python -m genedoc.cli run CASE_ID
+```
+
+The model needs tool calling; OpenRouter only routes to endpoints that support it.
+
 ## Tests
 
 ```bash
-cd backend && .venv/bin/python -m pytest
+cd backend && uv run pytest
 ```
 
 Includes an end-to-end AG-UI run against the scripted offline model (`GENEDOC_MODEL=test`).
