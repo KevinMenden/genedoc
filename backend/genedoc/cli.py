@@ -19,7 +19,7 @@ import json
 import time
 from pathlib import Path
 
-from pydantic_ai import FunctionToolCallEvent, FunctionToolResultEvent, PartDeltaEvent, TextPartDelta
+from pydantic_ai import FunctionToolCallEvent, FunctionToolResultEvent, PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta
 from pydantic_ai.messages import ModelMessage, ModelResponse
 
 from . import cases, db
@@ -62,6 +62,8 @@ async def run_case(case_id: str, steps: list[str], verbose: bool = True) -> dict
                 elif isinstance(ev, FunctionToolResultEvent):
                     content = getattr(ev.part, "content", "")
                     print(f"    ← {str(content)[:200]}", flush=True)
+                elif isinstance(ev, PartStartEvent) and isinstance(ev.part, TextPart):
+                    print(ev.part.content, end="", flush=True)  # a text part's first chunk arrives here
                 elif isinstance(ev, PartDeltaEvent) and isinstance(ev.delta, TextPartDelta):
                     print(ev.delta.content_delta, end="", flush=True)
                 if hasattr(ev, "result"):

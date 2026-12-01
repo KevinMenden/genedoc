@@ -161,7 +161,14 @@ patient data.
 
 Checked against the live APIs with the offline model (30 Nov 2026): VEP with plugins needs ~1 s per variant, so
 it now gets small parallel batches; gnomAD allows ~10 requests/min and 25 variants per query, so it now gets
-20-variant aliased queries. Not yet verified: a run with a real model. That is the first task.
+20-variant aliased queries.
+
+First real run (1 Dec 2026, `openrouter:anthropic/claude-haiku-5.5`, all three steps, live APIs): KMT2D
+p.Arg1252Ter at rank 1, ACMG class Pathogenic (PVS1, PM2_Supporting, PP4), all 6 report sections written,
+observed HPO recall 11/12 and precision 11/14, excluded-term recall 6/12. 18 model requests, 775k input tokens
+(707k from cache), 23k output, $0.027, 122 s. Notes for the test data: the letter names only 6 of the
+phenopacket's 12 excluded heart findings, so 6/12 is the ceiling; and the phenopacket's "Severe short stature"
+at −3.5 SD is "Moderately short stature" by HPO's definition, which is the term the agent picked.
 
 ### The first public case
 
@@ -199,7 +206,7 @@ sections were filled, plus tokens and run time.
 
 | # | Milestone | Work | Status |
 |---|---|---|---|
-| M1 | First real runs | Run the public case with the real model and the live public APIs; fix what the live APIs return differently; tune the prompt. | Ready to run. Needs a session with network access to the three APIs (the `genedoc` cloud environment allows them) and an Anthropic or OpenRouter API key, or a run on a local machine. |
+| M1 | First real runs | Run the public case with the real model and the live public APIs; fix what the live APIs return differently; tune the prompt. | First run done with Haiku 5.5 via OpenRouter (KMT2D rank 1, Pathogenic); next, compare models. Needs a session with network access to the three APIs (the `genedoc` cloud environment allows them) and an Anthropic or OpenRouter API key, or a run on a local machine. |
 | M2 | Test corpus | Import more Phenopacket Store cases with generated German letters; realistic GIAB backgrounds; held-out set after the model's training cutoff. | Decoy builder and one case done. |
 | M3 | Evaluation harness | Run the headless runner over the corpus; aggregate top-1/3/10, HPO recall, ACMG agreement, cost. | Single-case runner and scoring done. |
 | M4 | Doctor sessions | 20–30 cases with the Humangenetiker; collect the real report structure; log edits and ratings. | Not started. |
