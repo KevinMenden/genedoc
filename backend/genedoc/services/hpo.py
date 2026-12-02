@@ -47,6 +47,14 @@ def _tokens(s: str) -> list[str]:
     return re.findall(r"[a-zäöüß0-9]+", s.lower())
 
 
+def _near(q: str, label: str) -> bool:
+    """Query word q partly matches a label word: q is the start of it ("thor" → "thoracic"), or it is q with an
+    inflection ending of up to two letters ("earlobes", "Ohrläppchens", "großen" → "earlobe", ..., "groß")."""
+    if len(q) <= 3:
+        return False
+    return label.startswith(q) or (len(label) > 3 and q.startswith(label) and len(q) - len(label) <= 2)
+
+
 class HpoIndex:
     def __init__(self, ref_dir: Path):
         self.ref_dir = ref_dir
@@ -177,7 +185,7 @@ class HpoIndex:
                 if not nt:
                     continue
                 overlap = len(qt & nt)
-                prefix = sum(1 for a in qt for b in nt if a != b and len(a) > 3 and b.startswith(a))
+                prefix = sum(1 for a in qt for b in nt if a != b and _near(a, b))
                 if overlap or prefix:
                     score = (overlap + 0.5 * prefix) / len(qt) - 0.02 * max(len(nt) - len(qt), 0)
                     best = max(best, score * weight)

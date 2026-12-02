@@ -1,0 +1,21 @@
+{
+  "title": "Öffentlicher Fall: Kleinkind mit Epilepsie, Hypotonie und schwerer Entwicklungsstörung (Phenopacket Store)",
+  "phenopacket": "PMID_35190816_STX_20887364_Subject_1655.json",
+  "background": "backgrounds/PMID_35190816_STX_20887364_Subject_1655.vcf",
+  "family_history": "Eltern gesund, nicht konsanguin, keine Epilepsie oder Entwicklungsstörungen in der Familie bekannt. Keine Geschwister.",
+  "clinical_text": "SYNTHETISCHES ZUWEISUNGSSCHREIBEN – verfasst aus den publizierten Befunden eines öffentlichen Falls (Phenopacket Store, PMID 35190816, Subject 1655). Keine echten Patientendaten.\n\nSehr geehrte Kolleginnen und Kollegen,\n\nwir überweisen Ihnen unseren zweijährigen Patienten mit einer schweren epileptischen Enzephalopathie zur humangenetischen Abklärung.\n\nAnamnese: Im Alter von wenigen Monaten traten Infantile Spasmen (BNS-Anfälle) auf. Das EEG zeigte zunächst ein Burst-Suppression-Muster, im Verlauf okzipital betonte fokale Spikes. Die Entwicklung ist hochgradig verzögert (profunde globale Entwicklungsverzögerung); der Junge fixiert kaum und hat keine willkürliche Motorik erworben. Initial bestand eine ausgeprägte muskuläre Hypotonie, inzwischen hat sich eine spastische Tetraparese (Tetraspastik) entwickelt.\n\nBildgebung: Im MRT zeigen sich eine verzögerte Myelinisierung und eine Hirnatrophie.\n\nFragestellung: Wir bitten um Einordnung der Ursache der Enzephalopathie und gegebenenfalls molekulargenetische Diagnostik. Eine Exomsequenzierung wurde bereits veranlasst; die Rohdaten (VCF) liegen bei.\n\nMit freundlichen kollegialen Grüßen",
+  "letter_notes": "All 8 phenopacket terms (8 observed, none excluded) appear in the letter. Intentionally hard: the phenopacket has few, non-specific terms and no excluded findings, and no age (the letter says two years, which fits infantile onset plus later spastic tetraplegia). Severe hypotonia and spastic tetraplegia are both present, so the letter dates them to different times. The causal variant is a nonsense variant (p.Arg235Ter) in a gene where many decoys cause epilepsy and developmental delay. Difficulty: hard. Offline phenotype ranking with the observed terms over the case's 91 genes (HPO annotations of 1 Dec 2026): STXBP1 ranks 3, score 3.58, behind PIGA, SCN2A (top score 4.00).",
+  "letter_terms": {
+    "HP:0010851": "Burst-Suppression-Muster",
+    "HP:0012469": "Infantile Spasmen",
+    "HP:0012736": "profunde globale Entwicklungsverzögerung",
+    "HP:0006829": "ausgeprägte muskuläre Hypotonie",
+    "HP:0002510": "spastische Tetraparese",
+    "HP:0002188": "verzögerte Myelinisierung",
+    "HP:0012016": "okzipital betonte fokale Spikes",
+    "HP:0012444": "Hirnatrophie"
+  },
+  "published": "2022",
+  "difficulty": "hard",
+  "held_out": false
+}

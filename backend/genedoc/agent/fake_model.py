@@ -1,7 +1,7 @@
 """Scripted offline model for developing the UI without an API key (GENEDOC_MODEL=test).
 
 Step 2 and 3 prompts get a scripted analysis (annotate, filter, save the top row) and report. Otherwise it
-walks through a fixed phenotyping turn: read the case, search HPO, propose two terms, ask the doctor to
+walks through a fixed phenotyping turn: read the case, search HPO, propose two terms and one excluded term, ask the doctor to
 confirm them (human in the loop, if the frontend offers confirm_hpo_terms), answer.
 """
 
@@ -77,15 +77,17 @@ def _script(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         return ModelResponse(parts=[ToolCallPart("propose_hpo_terms", {"terms": [
             {"hpo_id": "HP:0002570", "evidence": "fettglänzend (Steatorrhoe)"},
             {"hpo_id": "HP:0001508", "evidence": "Gedeihstörung (Gewicht < 3. Perzentile)"},
+            {"hpo_id": "HP:0001250", "evidence": "keine Krampfanfälle", "excluded": True},
         ]})])
     tools = {t.name for t in info.function_tools}
     if "confirm_hpo_terms" in tools and "confirm_hpo_terms" not in done:
         return ModelResponse(parts=[ToolCallPart("confirm_hpo_terms", {"terms": [
             {"hpo_id": "HP:0002570", "label": "Steatorrhea", "evidence": "fettglänzend (Steatorrhoe)"},
             {"hpo_id": "HP:0001508", "label": "Failure to thrive", "evidence": "Gedeihstörung"},
+            {"hpo_id": "HP:0001250", "label": "Seizure", "evidence": "keine Krampfanfälle", "excluded": True},
         ]})])
     return ModelResponse(parts=[TextPart(
-        "**Testmodus** (kein echtes Modell): Ich habe zwei HPO-Terme vorgeschlagen. "
+        "**Testmodus** (kein echtes Modell): Ich habe zwei HPO-Terme und einen verneinten Befund vorgeschlagen. "
         "Danke für die Bestätigung; die Terme stehen links im Phänotyp-Panel."
     )])
 

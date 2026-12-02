@@ -30,8 +30,8 @@ GENEDOC_DATA_DIR=../data .venv/bin/uvicorn genedoc.main:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-Two cases are created on first start: a synthetic cystic fibrosis demo and a public Kabuki syndrome case
-from Phenopacket Store with a German referral letter and 90 decoy variants. Use the step buttons
+Sixteen cases are created on first start: a synthetic cystic fibrosis demo and 15 public Phenopacket Store
+cases (the test corpus, see `docs/ARCHITECTURE_AND_MVP.md`), each with a German referral letter and 90 decoy variants. Use the step buttons
 *1 · Phänotyp erfassen*, *2 · Varianten analysieren*, *3 · Befund entwerfen*, or chat with the agent.
 Import cases from [Phenopacket Store](https://github.com/monarch-initiative/phenopacket-store) with the
 *Phenopacket* button: the causal variant is kept as ground truth and spiked into a background VCF.
@@ -44,7 +44,8 @@ python -m genedoc.cli list              # case ids
 python -m genedoc.cli run CASE_ID       # phenotype -> analyse -> report, then score against ground truth
 ```
 
-The bundled public case (Kabuki syndrome, KMT2D, from Phenopacket Store) is the MVP reference case.
+The 15 bundled public cases are the test corpus; `list` shows each case's difficulty and whether it is held out
+(published in 2026). The Kabuki case (KMT2D, `PMID_25142838_P2`) is the MVP reference case.
 
 To compare models, set `OPENROUTER_API_KEY` and pick one per run; the usage summary includes OpenRouter's billed cost:
 

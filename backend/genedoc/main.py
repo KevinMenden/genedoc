@@ -62,7 +62,8 @@ def seed_public_case(meta_path: Path, existing: set[str] | None = None) -> dict[
     source = f"phenopacket:{pp['id']}"
     if existing is not None and source in existing:
         return None
-    truth = {**pp["ground_truth"], "hpo_terms": pp["hpo_terms"], "references": pp["references"]}
+    truth = {**pp["ground_truth"], "hpo_terms": pp["hpo_terms"], "references": pp["references"],
+             "held_out": bool(meta.get("held_out")), "difficulty": meta.get("difficulty")}
     case = cases.create_case(meta["title"], meta["clinical_text"], pp["sex"], pp["age"],
                              meta.get("family_history", ""), source, truth)
     vcf = phenopacket.spike_vcf((meta_path.parent / meta["background"]).resolve(), pp["ground_truth"]["variants"],
@@ -115,7 +116,8 @@ class CasePatch(BaseModel):
 class HpoIn(BaseModel):
     hpo_id: str
     status: Literal["proposed", "confirmed", "excluded"] = "confirmed"
-    excluded: bool = False
+    # None keeps the term's current flag, so confirming a negated finding does not turn it into a present one.
+    excluded: bool | None = None
 
 
 class ReviewIn(BaseModel):
@@ -227,9 +229,10 @@ def put_hpo(case_id: str, body: HpoIn) -> list[dict[str, Any]]:
     if not term:
         raise HTTPException(400, "unknown HPO ID")
     existing = {t["hpo_id"]: t for t in cases.list_hpo(case_id)}.get(term.id, {})
+    excluded = bool(existing.get("excluded")) if body.excluded is None else body.excluded
     cases.upsert_hpo(case_id, term.id, term.label, body.status, "doctor", existing.get("evidence"), term.label_de,
-                     body.excluded)
-    db.audit(case_id, "doctor", "hpo_set", body.model_dump())
+                     excluded)
+    db.audit(case_id, "doctor", "hpo_set", {**body.model_dump(), "excluded": excluded})
     return cases.list_hpo(case_id)
 
 
@@ -242,7 +245,20 @@ def delete_hpo(case_id: str, hpo_id: str) -> list[dict[str, Any]]:
 
 @app.get("/api/cases/{case_id}/variants")
 def list_variants(case_id: str) -> list[dict[str, Any]]:
-    return cases.list_variants(case_id)
+    """Variants with `phenotype_score`: how well the gene's known disease phenotypes match the confirmed HPO terms
+    (the same ranking filter_variants uses; 0 without confirmed terms)."""
+    variants = cases.list_variants(case_id)
+    hpo = cases.confirmed_hpo_ids(case_id)
+    genes = sorted({g for v in variants if (g := (v.get("annotation") or {}).get("gene") or v.get("gene"))})
+    scores: dict[str, float] = {}
+    if hpo and genes:
+        try:
+            scores = {g["gene"]: g["score"] for g in get_index().rank_genes(hpo, genes, limit=len(genes))}
+        except RuntimeError:  # HPO reference files missing
+            pass
+    for v in variants:
+        v["phenotype_score"] = scores.get((v.get("annotation") or {}).get("gene") or v.get("gene") or "", 0.0)
+    return variants
 
 
 @app.get("/api/cases/{case_id}/candidates")

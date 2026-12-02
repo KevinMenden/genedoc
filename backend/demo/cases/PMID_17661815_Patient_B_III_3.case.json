@@ -1,0 +1,33 @@
+{
+  "title": "Öffentlicher Fall: Junge mit Atemnot im Neugeborenenalter, Herzfehler, Kolobom und Fehlbildungen des Innenohrs (Phenopacket Store)",
+  "phenopacket": "PMID_17661815_Patient_B_III_3.json",
+  "background": "backgrounds/PMID_17661815_Patient_B_III_3.vcf",
+  "family_history": "Eltern nicht konsanguin. Ein älterer Bruder mit ähnlichen, aber leichteren Auffälligkeiten (Hörstörung, Herzfehler); die Eltern sind klinisch unauffällig.",
+  "clinical_text": "SYNTHETISCHES ZUWEISUNGSSCHREIBEN – verfasst aus den publizierten Befunden eines öffentlichen Falls (Phenopacket Store, PMID 17661815, Patient B III-3). Keine echten Patientendaten.\n\nSehr geehrte Kolleginnen und Kollegen,\n\nwir überweisen Ihnen unseren 4-jährigen Patienten zur humangenetischen Abklärung eines Fehlbildungssyndroms.\n\nAnamnese: Postnatal bestand eine Atemnot (neonatale Atemstörung). Eine Polyhydramnie bestand in der Schwangerschaft nicht, das Fruchtwasser war normal. Der Junge trank schlecht (Saugschwäche) und leidet an einem gastroösophagealen Reflux. Es besteht eine Gesichtslähmung (Fazialisparese).\n\nKörperlicher Befund: Retrognathie, Becherohren (Cupped ear), ein Mikropenis (gestreckte Penislänge bei Geburt 1,8 cm) und ein Kryptorchismus. Es besteht keine rezidivierende Otitis media.\n\nAugen: Retinales Kolobom.\n\nHNO und Bildgebung: Die MRT des Felsenbeins zeigt eine Cochlea-Malformation (inkomplette Partition Typ II). Die Bogengänge sind regelrecht angelegt (keine Hypoplasie der Bogengänge). Die Arteria carotis interna ist beidseits normal angelegt (keine Hypoplasie der inneren Halsschlagader).\n\nKardiologie: Ebstein-Anomalie der Trikuspidalklappe mit supraventrikulärer Tachykardie (Herzfrequenz in den Anfällen bis 220/min). Im Alter von 2 Jahren und 6 Monaten entwickelte sich eine Herzinsuffizienz. Kein Vorhofseptumdefekt, kein Ventrikelseptumdefekt und keine reitende Aorta (kein Overriding der Aorta).\n\nFragestellung: Wir bitten um Einordnung des Krankheitsbildes und gegebenenfalls molekulargenetische Diagnostik. Eine Exomsequenzierung wurde bereits veranlasst; die Rohdaten (VCF) liegen bei.\n\nMit freundlichen kollegialen Grüßen",
+  "letter_notes": "All 19 phenopacket terms (12 observed, 7 excluded) appear in the letter. Micropenis is HPO's stretched length below about 2.0-2.5 cm at birth; the letter says 1,8 cm at birth. SVT is HPO's resting rate above 100/min; the letter says up to 220/min in episodes. The phenopacket has no age; the letter says 4 years, which fits congestive heart failure with onset at 2 years 6 months. Polyhydramnios is excluded in this phenopacket (it is present in the sibling A III-2), so the letter says the amniotic fluid was normal. The 'older brother with milder features' is invented from the paper's family context; family history is synthetic. Difficulty: medium. Offline phenotype ranking with the observed terms over the case's 91 genes (HPO annotations of 1 Dec 2026): CHD7 ranks 1, score 3.53, next DHCR7 2.71 (margin 0.83).",
+  "letter_terms": {
+    "HP:0002643": "neonatale Atemstörung",
+    "HP:0000278": "Retrognathie",
+    "HP:0010628": "Fazialisparese",
+    "HP:0000054": "Mikropenis",
+    "HP:0000028": "Kryptorchismus",
+    "HP:0000378": "Becherohren",
+    "HP:0000376": "inkomplette Partition Typ II",
+    "HP:0000480": "Retinales Kolobom",
+    "HP:0004755": "supraventrikulärer Tachykardie",
+    "HP:0010316": "Ebstein-Anomalie",
+    "HP:0002623": "Overriding der Aorta",
+    "HP:0005290": "keine Hypoplasie der inneren Halsschlagader",
+    "HP:0001631": "kein Vorhofseptumdefekt",
+    "HP:0001629": "kein Ventrikelseptumdefekt",
+    "HP:0000403": "keine rezidivierende Otitis media",
+    "HP:0001561": "Polyhydramnie bestand",
+    "HP:0011382": "keine Hypoplasie der Bogengänge",
+    "HP:0002033": "Saugschwäche",
+    "HP:0002020": "gastroösophagealen Reflux",
+    "HP:0001635": "Herzinsuffizienz"
+  },
+  "published": "2007",
+  "difficulty": "medium",
+  "held_out": false
+}

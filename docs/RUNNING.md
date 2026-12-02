@@ -53,12 +53,20 @@ docker compose up --build    # same ports; reads .env; data stays in ./data
    mit Entwicklungsverzögerung und Kleinwuchs (Phenopacket Store)**. The other one is the synthetic
    cystic fibrosis demo.
 2. **1 · Phänotyp erfassen**: the agent reads the German letter and proposes HPO terms, each with a quote from the
-   letter as evidence, including negated findings. A card **Bitte HPO-Terme bestätigen** appears in the chat: untick
-   anything wrong, then press **Übernehmen**.
+   letter as evidence, including negated findings. A card **Bitte HPO-Terme bestätigen** appears in the chat, with
+   present and negated findings in separate groups. Untick anything wrong (**Alle** / **Keine** help), then press
+   **… übernehmen**. The status line above the chat says when the agent is waiting for you, and the step buttons
+   stay disabled until you confirm.
 3. **2 · Varianten analysieren**: annotation (VEP, gnomAD), filtering, phenotype-based gene ranking, ClinVar and
-   PubMed checks. Candidates appear with their computed ACMG class. Press **Akzeptieren** or **Verwerfen** on each.
+   PubMed checks. The status line shows the step and the tool being called. Candidates appear under **Kandidaten**:
+   each evidence code with strength, points and the agent's reasoning, the point total and the class computed from
+   it, plus links to OMIM, ClinVar and gnomAD. Press **Akzeptieren** or **Verwerfen**. The **Varianten** tab sorts
+   by phenotype match, AF, effect or gene (click a column header; click again to reverse) and filters by a gene list,
+   consequence, minimum effect and maximum AF.
 4. **3 · Befund entwerfen**: the German report draft (Indikation, Klinik, Methode, Befund, Beurteilung,
-   Empfehlung). It takes your candidate decisions into account. **Export (Markdown)** downloads it.
+   Empfehlung), with PMIDs linked to PubMed. It takes your candidate decisions into account. Edit a section with
+   **Bearbeiten** (or a double click) and **Speichern**; edited sections are marked, and **↺ Agent-Entwurf** brings
+   back the agent's text. **Export (Markdown)** downloads it.
 
 You can also ask questions in the chat box at any point, for example „Warum nicht WDR26?“.
 

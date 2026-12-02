@@ -49,7 +49,8 @@ def test_agui_endpoint_with_fake_model(monkeypatch):
         assert types[0] == "RUN_STARTED" and types[-1] == "RUN_FINISHED"
         assert "TOOL_CALL_START" in types and "TEXT_MESSAGE_CONTENT" in types
         snaps = [e for e in events if e["type"] == "STATE_SNAPSHOT"]
-        assert snaps and {t["hpo_id"] for t in snaps[-1]["snapshot"]["hpo_terms"]} == {"HP:0002570", "HP:0001508"}
+        terms = {t["hpo_id"]: t for t in snaps[-1]["snapshot"]["hpo_terms"]} if snaps else {}
+        assert set(terms) == {"HP:0002570", "HP:0001508", "HP:0001250"} and terms["HP:0001250"]["excluded"]
         runs = client.get(f"/api/cases/{cid}/runs").json()
         assert runs[-1]["status"] == "done" and runs[-1]["events"]
 
@@ -81,3 +82,36 @@ async def test_tools_validate_outputs():
 
     with pytest.raises(ModelRetry):
         await write_report(ctx, [ReportSectionIn(key="befund", content="Siehe [PMID:999]")])
+
+
+@needs_hpo
+def test_doctor_edits_keep_flags_drafts_and_audit():
+    """Confirming a negated finding keeps it negated; report edits are audited per section and the agent's
+    draft stays restorable; variants carry the gene's phenotype score."""
+    from genedoc import cases, db
+    from genedoc.main import app
+    with TestClient(app) as client:
+        cid = client.post("/api/cases", json={"title": "edits", "clinical_text": "keine Krampfanfälle"}).json()["id"]
+        cases.upsert_hpo(cid, "HP:0001250", "Seizure", "proposed", "agent", "keine Krampfanfälle", None, True)
+        hpo = client.put(f"/api/cases/{cid}/hpo", json={"hpo_id": "HP:0001250", "status": "confirmed"}).json()
+        assert hpo[0]["status"] == "confirmed" and hpo[0]["excluded"] == 1
+        hpo = client.put(f"/api/cases/{cid}/hpo", json={"hpo_id": "HP:0001250", "excluded": False}).json()
+        assert hpo[0]["excluded"] == 0  # an explicit flag still wins
+
+        agent_sections = [{"key": "befund", "title": "Befund", "content": "Agent-Text"},
+                          {"key": "beurteilung", "title": "Beurteilung", "content": "Agent-Beurteilung"}]
+        cases.save_report(cid, agent_sections, "agent")
+        edited = [{**agent_sections[0], "content": "Ärztin-Text"}, agent_sections[1]]
+        rep = client.put(f"/api/cases/{cid}/report", json={"sections": edited}).json()
+        assert rep["author"] == "doctor" and rep["sections"][0]["content"] == "Ärztin-Text"
+        assert rep["agent_sections"][0]["content"] == "Agent-Text"  # restorable
+        with db.tx() as c:
+            last = c.execute("SELECT actor, payload FROM audit WHERE case_id=? AND action='report_saved' "
+                             "ORDER BY id DESC LIMIT 1", (cid,)).fetchone()
+        assert last["actor"] == "doctor" and json.loads(last["payload"]) == {"changed_sections": ["befund"]}
+
+    with TestClient(app) as client:
+        demo = next(c for c in client.get("/api/cases").json() if c["source"] == "demo")["id"]
+        client.put(f"/api/cases/{demo}/hpo", json={"hpo_id": "HP:0002570"})  # steatorrhea
+        vs = client.get(f"/api/cases/{demo}/variants").json()
+        assert all("phenotype_score" in v for v in vs)

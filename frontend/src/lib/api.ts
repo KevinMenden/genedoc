@@ -59,9 +59,14 @@ export type Variant = {
   zygosity: string | null;
   gene: string | null;
   annotation: Annotation | null;
+  /** How well the gene's known disease phenotypes match the confirmed HPO terms (Resnik); 0 without terms. */
+  phenotype_score?: number;
 };
 
 export type Evidence = { code: string; rationale: string; pmids?: string[]; sources?: string[] };
+
+/** One code as the server's ACMG calculator counted it (backend services/acmg.py). */
+export type AppliedCode = { code: string; criterion: string; strength: string; points: number; pathogenic: boolean };
 
 export type Candidate = {
   id: string;
@@ -83,12 +88,13 @@ export type Candidate = {
     summary: string;
     open_questions?: string[];
     acmg_evidence: Evidence[];
-    acmg: { warnings: string[] };
+    acmg: { classification?: string; points?: number; applied?: AppliedCode[]; warnings: string[] };
   };
 };
 
 export type ReportSection = { key: string; title: string; content: string };
-export type Report = { sections: ReportSection[]; author: string; updated_at: string | null };
+/** `agent_sections` is the agent's last draft, kept so the doctor can restore a section after editing it. */
+export type Report = { sections: ReportSection[]; agent_sections: ReportSection[]; author: string; updated_at: string | null };
 
 /** Shared agent state pushed by the backend as AG-UI STATE_SNAPSHOT events (see backend agent/state.py). */
 export type CaseState = {
@@ -129,7 +135,8 @@ export const api = {
   },
   hpoSearch: (q: string) => req<HpoHit[]>(`/hpo/search?q=${encodeURIComponent(q)}`),
   hpo: (id: string) => req<HpoTerm[]>(`/cases/${id}/hpo`),
-  setHpo: (id: string, hpo_id: string, status: HpoTerm["status"], excluded = false) =>
+  /** Omit `excluded` to keep the term's current flag (a confirmed negated finding stays negated). */
+  setHpo: (id: string, hpo_id: string, status: HpoTerm["status"], excluded?: boolean) =>
     req<HpoTerm[]>(`/cases/${id}/hpo`, { method: "PUT", body: json({ hpo_id, status, excluded }) }),
   removeHpo: (id: string, hpo_id: string) => req<HpoTerm[]>(`/cases/${id}/hpo/${hpo_id}`, { method: "DELETE" }),
   variants: (id: string) => req<Variant[]>(`/cases/${id}/variants`),

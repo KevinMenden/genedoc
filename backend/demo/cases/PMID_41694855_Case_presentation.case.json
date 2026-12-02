@@ -1,0 +1,23 @@
+{
+  "title": "Öffentlicher Fall: 4-jähriges Mädchen mit Milzvergrößerung, Anämie und progredienten neurologischen Symptomen (Phenopacket Store)",
+  "phenopacket": "PMID_41694855_Case_presentation.json",
+  "background": "backgrounds/PMID_41694855_Case_presentation.vcf",
+  "family_history": "Eltern nicht konsanguin, gesund. Keine ähnlichen Erkrankungen in der Familie bekannt.",
+  "clinical_text": "SYNTHETISCHES ZUWEISUNGSSCHREIBEN – verfasst aus den publizierten Befunden eines öffentlichen Falls (Phenopacket Store, PMID 41694855, Fallvorstellung). Keine echten Patientendaten.\n\nSehr geehrte Kolleginnen und Kollegen,\n\nwir überweisen Ihnen unsere 4-jährige Patientin zur humangenetischen Abklärung bei Splenomegalie und progredienter neurologischer Symptomatik.\n\nAnamnese: Im Alter von 2 Jahren fielen eine Ataxie und eine okulomotorische Apraxie auf. Mit 3 Jahren kam es zu einem Entwicklungsrückschritt (Regression) und zu myoklonischen Zuckungen (Myoklonien). Mit 4 Jahren trat ein generalisierter tonisch-klonischer Anfall auf (bilateraler tonisch-klonischer Anfall mit generalisiertem Beginn); unter Levetiracetam besserten sich die Anfälle teilweise.\n\nKörperlicher Befund und Labor: Deutlich vergrößerte Milz (Splenomegalie). Im Blutbild eine Anämie und eine erniedrigte Gesamtleukozytenzahl (Leukopenie); die Thrombozytenzahl liegt mit 210/nl im Normbereich.\n\nKnochenmark: In der Knochenmarkbiopsie finden sich ausgedehnte Infiltrate durch Schaumzellen mit typischem „zerknittertem Papier“-Zytoplasma, also Gaucher-Zellen.\n\nFragestellung: Wir bitten um Einordnung des Krankheitsbildes und gegebenenfalls molekulargenetische Diagnostik. Eine Exomsequenzierung wurde bereits veranlasst; die Rohdaten (VCF) liegen bei.\n\nMit freundlichen kollegialen Grüßen",
+  "letter_notes": "All 10 phenopacket terms (9 observed, 1 excluded: abnormal platelet count) appear in the letter. A platelet count of 210/nl is within HPO's normal range of 150-450/nl, as the excluded term requires. The letter does not name the diagnosis, but 'Gaucher-Zellen' is part of the phenopacket (HP:6000893) and has to appear. The paper treats this as a rare variant (p.Ser276Phe) in an Indian family; the letter does not mention ethnicity. Synthetic family history. Difficulty: hard. Offline phenotype ranking with the observed terms over the case's 91 genes (HPO annotations of 1 Dec 2026): GBA1 ranks 1, score 3.12, next ASAH1 2.97 (margin 0.15).",
+  "letter_terms": {
+    "HP:0011873": "Thrombozytenzahl liegt mit 210/nl im Normbereich",
+    "HP:0001903": "Anämie",
+    "HP:0001882": "Gesamtleukozytenzahl",
+    "HP:0000657": "okulomotorische Apraxie",
+    "HP:0001744": "Splenomegalie",
+    "HP:0002376": "Entwicklungsrückschritt",
+    "HP:0025190": "generalisierter tonisch-klonischer Anfall",
+    "HP:0001336": "Myoklonien",
+    "HP:0001251": "Ataxie",
+    "HP:6000893": "Gaucher-Zellen"
+  },
+  "published": "2026-01",
+  "difficulty": "hard",
+  "held_out": true
+}
