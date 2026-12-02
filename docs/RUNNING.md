@@ -90,6 +90,36 @@ Pick another model for a single run with
 In the CLI the doctor is simulated, so every proposed HPO term is confirmed. Run on a fresh case: the score
 counts everything stored on the case, including earlier runs. `cli score CASE_ID` re-prints the score.
 
+## 5. Compare models on the whole corpus (evaluation)
+
+One command runs every corpus case on each model, scores it and writes a comparison table:
+
+```bash
+cd backend
+set -a; source ../.env; set +a
+GENEDOC_DATA_DIR=../data uv run python -m genedoc.cli eval --out ../data/eval/m3-first \
+  --models openrouter:anthropic/claude-haiku-5.5 openrouter:anthropic/claude-sonnet-5.5 \
+           openrouter:google/gemini-3.8-flash baseline:phenotype
+```
+
+- **Output:** `data/eval/m3-first/report.md` (the table), `results.jsonl` (one line per run with every metric,
+  tokens, cost, time, tool retries, errors, git commit and prompt version) and `manifest.json`.
+- **Resume:** run the same command again with the same `--out`. Finished runs are skipped, so an interrupted
+  batch (Ctrl-C, laptop asleep, API outage) continues where it stopped. Add `--retry-errors` to rerun failed ones.
+  Rate limits and API outages are retried once on their own (`--attempts`).
+- **Subsets:** `--cases PMID_25142838_P2 PMID_28841907_boy`, `--held-out` (only the five 2026 cases) or
+  `--no-held-out`. Start with one case to check the setup: `--cases PMID_25142838_P2 --models openrouter:anthropic/claude-haiku-5.5`.
+- **Variance:** `--repeats 3` runs each case three times per model; the report shows top-1 per repeat and the
+  cases whose rank changed.
+- **More models later:** run them into a new `--out` directory and combine with
+  `uv run python -m genedoc.cli eval-report ../data/eval/m3-first ../data/eval/m3-more --out ../data/eval/combined.md`.
+- **Baseline:** `baseline:phenotype` uses no model: it confirms the published HPO terms (perfect extraction) and
+  takes the top 10 rare variants by phenotype score. It costs nothing and shows what the agent adds.
+- **Speed:** runs go one at a time by default. `--jobs 3` runs three at once; the shared HTTP cache and the
+  per-host limits keep gnomAD and NCBI within their rate limits. Expect about 2 minutes per run with Haiku.
+- The evaluation cases go into their own database (`data/eval.sqlite`), not the UI's. To look at one in the UI,
+  start the backend with `GENEDOC_DB=eval.sqlite`; each record's `db_case_id` names the case.
+
 ## Tests
 
 ```bash

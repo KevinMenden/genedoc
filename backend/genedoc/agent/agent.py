@@ -26,38 +26,40 @@ agent: Agent[Deps, str] = Agent(
 )
 
 
-def model_name() -> str:
-    """GENEDOC_MODEL as a Pydantic AI model string. A bare id (claude-opus-5-5) means Anthropic.
+def model_name(name: str | None = None) -> str:
+    """GENEDOC_MODEL (or `name`, for evaluation runs over several models) as a Pydantic AI model string.
+    A bare id (claude-opus-5-5) means Anthropic.
 
     Examples: claude-opus-5-5, anthropic:claude-sonnet-5-5, openrouter:anthropic/claude-opus-5.5,
     openrouter:google/gemini-3.8-flash, openrouter:openai/gpt-5.5, test.
     """
-    m = settings.model.strip()
+    m = (name or settings.model).strip()
     return m if ":" in m or m == "test" else f"anthropic:{m}"
 
 
-def provider() -> str:
+def provider(name: str | None = None) -> str:
     """anthropic, openrouter, test, or another Pydantic AI provider prefix."""
-    return model_name().split(":", 1)[0]
+    return model_name(name).split(":", 1)[0]
 
 
-def model() -> Model | str:
+def model(name: str | None = None) -> Model | str:
     """The model is swappable by env var: a later clinical version will likely need an EU-hosted or local one.
 
-    GENEDOC_MODEL=test uses a scripted offline model (genedoc/agent/fake_model.py) for UI work without an API key.
+    GENEDOC_MODEL=test uses a scripted offline model (genedoc/agent/fake_model.py) for UI work without an API key;
+    test:<label> is the same model under another name (offline evaluation tests compare two of them).
     openrouter:... reads OPENROUTER_API_KEY, anthropic:... reads ANTHROPIC_API_KEY (both from the environment).
     """
-    if provider() == "test":
+    if provider(name) == "test":
         from .fake_model import fake_model
 
         return fake_model()
-    return model_name()
+    return model_name(name)
 
 
-def model_settings() -> ModelSettings:
+def model_settings(name: str | None = None) -> ModelSettings:
     """Per-provider settings. Anthropic-only options (adaptive thinking, effort, cache points) are sent only to
     Anthropic; through OpenRouter they map to its unified reasoning and caching options."""
-    p = provider()
+    p = provider(name)
     if p == "anthropic":
         return AnthropicModelSettings(
             max_tokens=settings.max_tokens or 32_000,
@@ -72,7 +74,7 @@ def model_settings() -> ModelSettings:
     if p == "openrouter":
         from pydantic_ai.models.openrouter import OpenRouterModelSettings
 
-        routed = model_name().split(":", 1)[1]
+        routed = model_name(name).split(":", 1)[1]
         # Output limits differ by model; Claude needs room for thinking plus long reports, others keep their default.
         max_tokens = settings.max_tokens or (32_000 if routed.startswith("anthropic/") else None)
         return OpenRouterModelSettings(

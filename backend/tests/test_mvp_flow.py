@@ -5,37 +5,11 @@ must beat the 90 decoys unless the case is marked hard), candidate storage with 
 writing and scoring.
 """
 
-import json
-import re
-
-import httpx
 import pytest
 import respx
 
 from conftest import needs_hpo
-from corpus import CASE_FILES, CASE_IDS, decoy_genes, load_meta
-
-
-def _vep_for(causal: dict, decoys: dict[str, str]):
-    """Mock VEP: the causal variant and every decoy become a HIGH-impact stop in their gene (all pass the filter)."""
-    def _vep(request: httpx.Request) -> httpx.Response:
-        out = []
-        for inp in json.loads(request.content)["variants"]:
-            chrom, pos = inp.split()[:2]
-            key = f"{chrom} {pos}"
-            gene = causal["gene"] if key == f"{causal['chrom'].removeprefix('chr')} {causal['pos']}" else decoys.get(key, "OTHER")
-            tc = {"gene_symbol": gene, "transcript_id": "ENST0", "canonical": 1, "consequence_terms": ["stop_gained"],
-                  "impact": "HIGH", "hgvsc": "ENST0:c.1A>T", "hgvsp": "ENSP0:p.Lys1Ter"}
-            out.append({"input": inp, "most_severe_consequence": "stop_gained", "transcript_consequences": [tc],
-                        "colocated_variants": []})
-        return httpx.Response(200, json=out)
-    return _vep
-
-
-def _gnomad_absent(request: httpx.Request) -> httpx.Response:
-    aliases = re.findall(r"(v\d+): variant\(", json.loads(request.content)["query"])
-    return httpx.Response(200, json={"data": {a: None for a in aliases},
-                                     "errors": [{"message": "Variant not found"} for _ in aliases]})
+from corpus import CASE_FILES, CASE_IDS, genes_by_pos, load_meta, mock_gnomad_absent, mock_vep
 
 
 @needs_hpo
@@ -56,8 +30,9 @@ async def test_public_case_letter_to_report(monkeypatch, case_file):
     causal = truth["variants"][0]
     assert truth["held_out"] == meta["held_out"] and truth["difficulty"] == meta["difficulty"]
 
-    respx.post(url__startswith="https://rest.ensembl.org/vep/").mock(side_effect=_vep_for(causal, decoy_genes(meta)))
-    respx.post("https://gnomad.broadinstitute.org/api").mock(side_effect=_gnomad_absent)
+    respx.post(url__startswith="https://rest.ensembl.org/vep/").mock(
+        side_effect=mock_vep(genes_by_pos([case_file.name.removesuffix(".case.json")])))
+    respx.post("https://gnomad.broadinstitute.org/api").mock(side_effect=mock_gnomad_absent)
 
     variants = cases.list_variants(cid)
     assert len(variants) == 91  # 90 decoys + the causal variant
@@ -76,4 +51,6 @@ async def test_public_case_letter_to_report(monkeypatch, case_file):
     if meta["difficulty"] != "hard":
         assert s["causal_gene_rank"] == 1 and s["causal_variant_rank"] == 1
         assert s["causal_acmg_class"] == "Pathogenic"
+        assert s["expected_acmg_class"] == "Pathogenic" and s["acmg_agrees"] is True
+        assert s["causal_variants"][0]["rank"] == 1 and s["all_variants_top10"]
     assert s["report_sections_filled"] == 2

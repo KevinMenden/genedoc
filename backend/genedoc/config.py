@@ -20,10 +20,12 @@ class Settings:
     ncbi_email: str = os.getenv("NCBI_EMAIL", "")
     ncbi_api_key: str = os.getenv("NCBI_API_KEY", "")
     genome_build: str = "GRCh38"
+    # SQLite file inside data_dir. Evaluation runs use their own (eval.sqlite) so their cases stay out of the UI.
+    db_name: str = os.getenv("GENEDOC_DB", "genedoc.sqlite")
 
     @property
     def db_path(self) -> Path:
-        return self.data_dir / "genedoc.sqlite"
+        return self.data_dir / self.db_name
 
     @property
     def reference_dir(self) -> Path:

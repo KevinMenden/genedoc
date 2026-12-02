@@ -253,13 +253,34 @@ recall and precision against the phenopacket (an ancestor or descendant counts a
 excluded findings, the rank of the causal gene and variant, its computed ACMG class, and how many report
 sections were filled, plus tokens and run time.
 
+### Evaluation harness (M3)
+
+`python -m genedoc.cli eval --models MODEL ...` (code in `backend/genedoc/evaluation.py`, run guide in
+`docs/RUNNING.md` section 5) runs every corpus case, or a subset, on each model, optionally several times. Each
+run seeds a fresh copy of the case into `data/eval.sqlite`, runs the three steps headlessly and scores it. Per run
+it records: causal gene rank (top 1 / 3 / 10 / not found) and the rank of each causal variant (so compound
+heterozygous cases can require both hits), observed HPO recall and precision, excluded-term recall and precision,
+polarity errors (a negated finding extracted as present or the reverse), the computed ACMG class against the
+published one (exact and P/LP), report sections filled, tokens, OpenRouter cost, run time, tool validation
+retries by tool, and errors, together with the git commit and a prompt version (hash of the system prompt, step
+prompts and tool definitions). The report aggregates per model, separately for the held-out 2026 cases, by
+difficulty, per case, and across repeats. A batch resumes from its `results.jsonl`, and `eval-report` combines
+batches. `baseline:phenotype` ranks by phenotype alone with the published HPO terms, as a reference point.
+Tool results come from the HTTP cache on a rerun, so a fixed model, prompt and corpus see the same evidence and
+only the model's own variation remains; `--repeats` measures it. `tests/test_evaluation.py` checks the harness
+offline with scripted models whose scores are known.
+
+**Results:** not run with live models yet. The first comparison (Haiku 5.5, Sonnet 5.5, Gemini 3.8 Flash and
+the phenotype baseline on all 15 cases) and the recommended default model go here. It also answers acceptance
+criterion 4 (top 1 / 3 / 10 with cost and run time) on 15 cases instead of 30.
+
 ### Milestones
 
 | # | Milestone | Work | Status |
 |---|---|---|---|
 | M1 | First real runs | Run the public case with the real model and the live public APIs; fix what the live APIs return differently; tune the prompt. | First run done with Haiku 5.5 via OpenRouter (KMT2D rank 1, Pathogenic); next, compare models. Needs a session with network access to the three APIs (the `genedoc` cloud environment allows them) and an Anthropic or OpenRouter API key, or a run on a local machine. |
 | M2 | Test corpus | Import more Phenopacket Store cases with generated German letters; realistic GIAB backgrounds; held-out set after the model's training cutoff. | Done for 15 decoy-background cases (5 held out); GIAB backgrounds not tried. |
-| M3 | Evaluation harness | Run the headless runner over the corpus; aggregate top-1/3/10, HPO recall, ACMG agreement, cost. | Single-case runner and scoring done. |
+| M3 | Evaluation harness | Run the headless runner over the corpus; aggregate top-1/3/10, HPO recall, ACMG agreement, cost. | Harness done and tested offline (`cli eval`); first live comparison of Haiku, Sonnet and Gemini still to run. |
 | M4 | Doctor sessions | 20–30 cases with the Humangenetiker; collect the real report structure; log edits and ratings. | Not started. |
 
 ### MVP 2 (after MVP 1 is measured)

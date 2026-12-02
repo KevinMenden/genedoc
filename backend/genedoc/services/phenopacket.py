@@ -13,6 +13,10 @@ from pathlib import Path
 from typing import Any
 
 
+ACMG_LABELS = {"PATHOGENIC": "Pathogenic", "LIKELY_PATHOGENIC": "Likely pathogenic",
+               "UNCERTAIN_SIGNIFICANCE": "Uncertain significance", "LIKELY_BENIGN": "Likely benign", "BENIGN": "Benign"}
+
+
 def parse_phenopacket(pp: dict[str, Any]) -> dict[str, Any]:
     subject = pp.get("subject", {})
     age = (((subject.get("timeAtLastEncounter") or {}).get("age")) or {}).get("iso8601duration")
@@ -39,6 +43,8 @@ def parse_phenopacket(pp: dict[str, Any]) -> dict[str, Any]:
                 "ref": vcf.get("ref"),
                 "alt": vcf.get("alt"),
                 "zygosity": (vd.get("allelicState") or {}).get("label"),
+                # Published class, e.g. PATHOGENIC -> "Pathogenic" (the spelling of services/acmg.py).
+                "acmg": ACMG_LABELS.get((gi.get("variantInterpretation") or {}).get("acmgPathogenicityClassification", "")),
             })
     return {
         "id": pp.get("id"),
